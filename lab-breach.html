@@ -1,0 +1,3244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KAIZERS: BLACK MESA INCIDENT — 3D Sci-Fi FPS</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #050608;
+    font-family: 'Segoe UI', Consolas, Roboto, Arial, sans-serif;
+    color: #ff9d00;
+  }
+  #glCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1;
+  }
+  #visorOverlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background: radial-gradient(circle at center, transparent 62%, rgba(0, 0, 0, 0.72) 100%);
+  }
+  #damageFlash {
+    position: fixed; inset: 0; pointer-events: none; z-index: 3;
+    background: radial-gradient(circle at center, transparent 35%, rgba(210, 15, 15, 0.65) 100%);
+    opacity: 0; transition: opacity 0.14s ease-out;
+  }
+  #pickupFlash {
+    position: fixed; inset: 0; pointer-events: none; z-index: 3;
+    background: radial-gradient(circle at center, transparent 55%, rgba(255, 175, 20, 0.25) 100%);
+    opacity: 0; transition: opacity 0.16s ease-out;
+  }
+
+  /* HUD Layer */
+  #hud {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none; display: none;
+  }
+  #pickupLabels {
+    position: fixed; inset: 0; z-index: 8; pointer-events: none; overflow: hidden;
+  }
+  .pickup-tag {
+    position: absolute; transform: translate(-50%, -100%);
+    background: rgba(10, 12, 16, 0.78);
+    border: 1px solid rgba(255, 157, 0, 0.45);
+    border-radius: 4px; padding: 2px 7px;
+    font-size: 11px; font-weight: 700; color: #ffd480;
+    white-space: nowrap; text-shadow: 0 1px 3px #000;
+  }
+  #damageNumbersLayer {
+    position: fixed; inset: 0; z-index: 12; pointer-events: none; overflow: hidden;
+  }
+  .dmg-pop {
+    position: absolute; font-size: 17px; font-weight: 900;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+    transform: translate(-50%, -50%);
+  }
+
+  .hud-top {
+    position: absolute; top: 16px; left: 20px; right: 20px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;
+  }
+  .objective-box {
+    background: rgba(12, 10, 7, 0.82);
+    border: 1px solid rgba(255, 157, 0, 0.5);
+    border-left: 4px solid #ff9d00;
+    border-radius: 6px; padding: 10px 16px; max-width: 540px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.65);
+  }
+  .objective-title {
+    font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase;
+    color: #ffb84d; opacity: 0.9; margin-bottom: 4px; display: flex; align-items: center; gap: 8px;
+  }
+  .objective-text {
+    font-size: 14px; font-weight: 600; color: #fff4dc;
+    text-shadow: 0 0 8px rgba(255, 157, 0, 0.45);
+  }
+
+  .top-right-panel {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  }
+  .status-pills {
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end;
+  }
+  .pill-badge {
+    background: rgba(14, 12, 8, 0.82);
+    border: 1px solid rgba(255, 157, 0, 0.45);
+    border-radius: 6px; padding: 5px 10px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.6px;
+    display: flex; align-items: center; gap: 6px;
+    color: rgba(255, 157, 0, 0.55);
+  }
+  .pill-badge.active {
+    color: #ffbe42; border-color: #ff9d00;
+    box-shadow: 0 0 12px rgba(255, 157, 0, 0.35);
+  }
+  .pill-badge.key-on {
+    color: #4ade80; border-color: #22c55e;
+    box-shadow: 0 0 12px rgba(34, 197, 94, 0.4);
+  }
+  .pill-badge.hard-badge {
+    color: #f87171; border-color: #ef4444;
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.35);
+  }
+
+  .weapon-rack {
+    display: flex; gap: 5px; flex-wrap: wrap;
+    background: rgba(14, 12, 8, 0.82);
+    border: 1px solid rgba(255, 157, 0, 0.4);
+    border-radius: 6px; padding: 5px;
+  }
+  .w-slot {
+    padding: 5px 9px; border-radius: 4px;
+    font-size: 11px; font-weight: 800;
+    color: rgba(255, 157, 0, 0.35);
+    border: 1px solid transparent;
+    transition: all 0.12s;
+  }
+  .w-slot.unlocked { color: #ff9d00; background: rgba(255, 157, 0, 0.08); }
+  .w-slot.active {
+    color: #120c04; background: #ff9d00;
+    box-shadow: 0 0 14px rgba(255, 157, 0, 0.75);
+  }
+
+  #crosshair {
+    position: absolute; top: 50%; left: 50%;
+    width: 0; height: 0; pointer-events: none;
+  }
+  .ch-line {
+    position: absolute; background: rgba(255, 185, 45, 0.92);
+    box-shadow: 0 0 4px rgba(0,0,0,0.95);
+  }
+  #chTop    { width: 2px; height: 8px; left: -1px; top: -14px; }
+  #chBottom { width: 2px; height: 8px; left: -1px; top: 6px; }
+  #chLeft   { width: 8px; height: 2px; top: -1px; left: -14px; }
+  #chRight  { width: 8px; height: 2px; top: -1px; left: 6px; }
+  #chDot    { width: 2px; height: 2px; top: -1px; left: -1px; background: #fff2cc; }
+
+  #hitmarker {
+    position: absolute; top: 50%; left: 50%;
+    width: 22px; height: 22px; transform: translate(-50%, -50%);
+    opacity: 0; transition: opacity 0.08s; pointer-events: none;
+  }
+  #hitmarker::before, #hitmarker::after {
+    content: ''; position: absolute; top: 10px; left: 2px; width: 18px; height: 2px;
+    background: #ff3b30; box-shadow: 0 0 6px #ff3b30;
+  }
+  #hitmarker::before { transform: rotate(45deg); }
+  #hitmarker::after  { transform: rotate(-45deg); }
+
+  #promptBanner {
+    position: absolute; top: 61%; left: 50%; transform: translateX(-50%);
+    background: rgba(14, 11, 6, 0.9);
+    border: 1px solid #ff9d00; border-radius: 6px;
+    padding: 8px 18px; font-size: 14px; font-weight: 700;
+    color: #ffd480; letter-spacing: 0.5px;
+    opacity: 0; transition: opacity 0.14s; white-space: nowrap;
+  }
+
+  #radioSubtitle {
+    position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+    background: rgba(10, 12, 14, 0.9);
+    border: 1px solid rgba(255, 157, 0, 0.5); border-radius: 6px;
+    padding: 9px 18px; font-size: 14px; color: #ffe7ba;
+    text-align: center; max-width: 740px;
+    opacity: 0; transition: opacity 0.22s;
+  }
+  #radioSubtitle.soldier-radio {
+    border-color: rgba(74, 222, 128, 0.7);
+    color: #bbf7d0;
+  }
+
+  .hud-bottom {
+    position: absolute; bottom: 20px; left: 24px; right: 24px;
+    display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px;
+  }
+  .hud-left-stats {
+    display: flex; gap: 14px; flex-wrap: wrap;
+  }
+  .stat-card {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(14, 11, 6, 0.84);
+    border: 1px solid rgba(255, 157, 0, 0.45);
+    border-radius: 8px; padding: 8px 14px;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.6);
+  }
+  .stat-icon {
+    width: 26px; height: 26px; fill: #ff9d00;
+    filter: drop-shadow(0 0 6px rgba(255,157,0,0.6));
+  }
+  .stat-info { display: flex; flex-direction: column; }
+  .stat-label {
+    font-size: 10px; font-weight: 800; letter-spacing: 1.1px;
+    color: rgba(255, 175, 50, 0.85);
+  }
+  .stat-val {
+    font-size: 28px; font-weight: 800; line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+    color: #ff9d00; text-shadow: 0 0 12px rgba(255, 157, 0, 0.65);
+  }
+  .stat-val.low {
+    color: #ff3b30; text-shadow: 0 0 14px rgba(255, 59, 48, 0.9);
+  }
+  .stamina-bar-wrap {
+    width: 88px; height: 6px; background: rgba(255,157,0,0.18);
+    border-radius: 3px; overflow: hidden; margin-top: 5px;
+  }
+  #staminaFill {
+    width: 100%; height: 100%; background: #4ade80; transition: width 0.08s linear;
+  }
+
+  /* Audio Upload Button */
+  .audio-upload-box {
+    position: fixed; bottom: 86px; right: 24px; z-index: 15; pointer-events: auto;
+  }
+  .audio-upload-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(14, 11, 6, 0.92);
+    border: 1px solid #ff9d00; border-radius: 6px;
+    padding: 6px 12px; font-size: 12px; font-weight: 700;
+    color: #ffd480; cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.65);
+  }
+  .audio-upload-btn:hover { background: rgba(255, 157, 0, 0.18); }
+
+  /* Pixel Cutscene Modal */
+  #cutsceneModal {
+    position: fixed; inset: 0; z-index: 35;
+    background: rgba(4, 6, 9, 0.92);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .cutscene-card {
+    max-width: 720px; width: 100%;
+    background: #0d1116;
+    border: 2px solid #ff9d00; border-radius: 10px; padding: 22px;
+    box-shadow: 0 0 50px rgba(255, 157, 0, 0.25);
+  }
+  .cutscene-body {
+    display: flex; gap: 18px; align-items: center; margin-bottom: 18px;
+  }
+  #gmanPixelCanvas {
+    width: 112px; height: 112px; flex: 0 0 112px;
+    image-rendering: pixelated; border-radius: 6px;
+    border: 2px solid rgba(255, 157, 0, 0.65); background: #090c10;
+  }
+  .cutscene-dialogue { flex: 1; }
+  .cutscene-speaker {
+    font-size: 12px; font-weight: 800; letter-spacing: 1.4px;
+    color: #ffb84d; text-transform: uppercase; margin-bottom: 6px;
+  }
+  .cutscene-text {
+    font-size: 16px; line-height: 1.5; color: #f8f1e3; min-height: 68px;
+  }
+  .cutscene-footer {
+    display: flex; justify-content: flex-end; gap: 10px;
+  }
+  .sec-btn {
+    padding: 10px 16px; border-radius: 7px; font-size: 13px; font-weight: 700;
+    color: #e5dcc8; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2);
+    cursor: pointer;
+  }
+
+  /* Start / End Modals */
+  .screen-modal {
+    position: fixed; inset: 0; z-index: 30;
+    background: radial-gradient(circle at center, rgba(20, 16, 11, 0.94), rgba(4, 5, 7, 0.99));
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  .modal-card {
+    max-width: 760px; width: 100%;
+    background: rgba(15, 13, 10, 0.96);
+    border: 2px solid #ff9d00; border-radius: 12px; padding: 28px;
+    box-shadow: 0 0 60px rgba(255, 157, 0, 0.25);
+  }
+  .lambda-badge {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: rgba(255, 157, 0, 0.14);
+    border: 1px solid rgba(255, 157, 0, 0.55);
+    border-radius: 6px; padding: 6px 14px;
+    font-size: 13px; font-weight: 800; letter-spacing: 2px; margin-bottom: 12px;
+  }
+  .modal-card h1 {
+    font-size: 32px; color: #ffae2b; letter-spacing: 1px; margin-bottom: 12px;
+    text-shadow: 0 0 20px rgba(255, 157, 0, 0.45);
+  }
+  .difficulty-bar {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px;
+  }
+  .diff-btn {
+    padding: 12px 14px; border-radius: 8px; text-align: left; cursor: pointer;
+    background: rgba(255, 157, 0, 0.06);
+    border: 1px solid rgba(255, 157, 0, 0.35);
+    color: #e8dcc4; transition: all 0.14s;
+  }
+  .diff-btn b { display: block; font-size: 14px; color: #ffbe42; margin-bottom: 3px; }
+  .diff-btn span { font-size: 12px; opacity: 0.85; }
+  .diff-btn.selected.normal {
+    background: rgba(255, 157, 0, 0.2); border-color: #ff9d00;
+    box-shadow: 0 0 16px rgba(255, 157, 0, 0.3);
+  }
+  .diff-btn.selected.hard {
+    background: rgba(239, 68, 68, 0.2); border-color: #ef4444;
+    box-shadow: 0 0 16px rgba(239, 68, 68, 0.35);
+  }
+  .diff-btn.hard b { color: #f87171; }
+
+  .story-log {
+    background: rgba(0, 0, 0, 0.55);
+    border-left: 3px solid #ff9d00; border-radius: 6px;
+    padding: 14px 18px; color: #e8e0cc; font-size: 14px; line-height: 1.55; margin-bottom: 18px;
+  }
+  .controls-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+    margin-bottom: 20px; font-size: 13px; color: #d4c39e;
+  }
+  .hint-pill {
+    background: rgba(255, 157, 0, 0.08);
+    border: 1px solid rgba(255, 157, 0, 0.28);
+    border-radius: 6px; padding: 8px 12px;
+  }
+  .hint-pill b { color: #ffbe42; }
+  .modal-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .start-btn {
+    flex: 1 1 260px; padding: 15px 22px;
+    font-size: 16px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase;
+    color: #120c02; background: linear-gradient(180deg, #ffbe42, #ff8c00);
+    border: none; border-radius: 8px; cursor: pointer;
+    box-shadow: 0 6px 25px rgba(255, 140, 0, 0.45);
+  }
+  .cutscene-trigger-btn {
+    padding: 15px 18px; font-size: 14px; font-weight: 700;
+    color: #ffd480; background: rgba(255, 157, 0, 0.12);
+    border: 1px solid rgba(255, 157, 0, 0.55); border-radius: 8px; cursor: pointer;
+  }
+  #pointerHint {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -130px);
+    background: rgba(14, 11, 6, 0.9); border: 1px solid #ff9d00;
+    padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 700;
+    color: #ffd480; display: none; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="glCanvas"></canvas>
+<div id="visorOverlay"></div>
+<div id="damageFlash"></div>
+<div id="pickupFlash"></div>
+<div id="pickupLabels"></div>
+<div id="damageNumbersLayer"></div>
+
+<div id="hud">
+  <div class="hud-top">
+    <div class="objective-box">
+      <div class="objective-title">
+        <span>λ KAIZERS // СЕКТОР-7</span>
+      </div>
+      <div class="objective-text" id="objectiveText">1. Наденьте костюм H.E.V. в раздевалке [E]</div>
+    </div>
+
+    <div class="top-right-panel">
+      <div class="weapon-rack">
+        <div class="w-slot" id="slot0">1: МОНТИРОВКА</div>
+        <div class="w-slot" id="slot1">2: 9MM</div>
+        <div class="w-slot" id="slot2">3: ДРОБОВИК</div>
+        <div class="w-slot" id="slot3">4: MP5</div>
+        <div class="w-slot" id="slot4">5: .357</div>
+        <div class="w-slot" id="slot5">6: ТАУ-ЛУЧ</div>
+      </div>
+      <div class="status-pills">
+        <div class="pill-badge" id="pillMode">⚔ РЕЖИМ: НОРМ</div>
+        <div class="pill-badge" id="pillFlashlight">🔦 [F] СВЕТ: ВЫКЛ</div>
+        <div class="pill-badge" id="pillPose">🧍 СТОЙКА [C]</div>
+        <div class="pill-badge" id="pillKeycards">💳 КАРТЫ ДОСТУПА: 0/3</div>
+        <div class="pill-badge" id="pillEnemies">☣ ВРАГИ: 0</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="radioSubtitle"></div>
+  <div id="pointerHint">НАЖМИТЕ НА ЭКРАН ДЛЯ УПРАВЛЕНИЯ МЫШЬЮ</div>
+
+  <div class="audio-upload-box">
+    <label class="audio-upload-btn" title="Подключить собственные MP3/WAV файлы озвучки">
+      🎵 ЗАГРУЗИТЬ ЗВУКИ
+      <input id="customAudioInput" type="file" accept="audio/*" multiple style="display:none;">
+    </label>
+  </div>
+
+  <div id="crosshair">
+    <div class="ch-line" id="chTop"></div>
+    <div class="ch-line" id="chBottom"></div>
+    <div class="ch-line" id="chLeft"></div>
+    <div class="ch-line" id="chRight"></div>
+    <div class="ch-line" id="chDot"></div>
+  </div>
+  <div id="hitmarker"></div>
+
+  <div id="promptBanner">[E] ВЗАИМОДЕЙСТВИЕ</div>
+
+  <div class="hud-bottom">
+    <div class="hud-left-stats">
+      <div class="stat-card">
+        <svg class="stat-icon" viewBox="0 0 24 24"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7V2z"/></svg>
+        <div class="stat-info">
+          <span class="stat-label">ЖИЗНЬ</span>
+          <span class="stat-val" id="hpVal">100</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <svg class="stat-icon" viewBox="0 0 24 24"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg>
+        <div class="stat-info">
+          <span class="stat-label">ЭНЕРГИЯ</span>
+          <span class="stat-val" id="suitVal">0</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <svg class="stat-icon" viewBox="0 0 24 24"><path d="M13 2L3 14h7v8l10-12h-7z"/></svg>
+        <div class="stat-info">
+          <span class="stat-label">БЕГ [SHIFT] ∞</span>
+          <div class="stamina-bar-wrap"><div id="staminaFill"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <svg class="stat-icon" viewBox="0 0 24 24"><path d="M7 2h2v4h6V2h2v4h2v16H5V6h2V2zm2 8v8h2v-8H9zm4 0v8h2v-8h-2z"/></svg>
+      <div class="stat-info">
+        <span class="stat-label" id="weaponNameLabel">БЕЗ ОРУЖИЯ</span>
+        <span class="stat-val" id="ammoVal">--</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Pixel Portrait Cutscene Modal -->
+<div id="cutsceneModal">
+  <div class="cutscene-card">
+    <div class="cutscene-body">
+      <canvas id="gmanPixelCanvas" width="32" height="32"></canvas>
+      <div class="cutscene-dialogue">
+        <div class="cutscene-speaker" id="cutsceneSpeaker">НЕИЗВЕСТНЫЙ КУРАТОР // СЕКТОР-7</div>
+        <div class="cutscene-text" id="cutsceneText"></div>
+      </div>
+    </div>
+    <div class="cutscene-footer">
+      <button class="sec-btn" id="btnSkipCutscene">ПРОПУСТИТЬ</button>
+      <button class="start-btn" id="btnNextCutscene" style="flex:0 0 auto; min-width:170px; padding:11px 18px; font-size:14px;">ДАЛЕЕ →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Start Modal -->
+<div class="screen-modal" id="startModal">
+  <div class="modal-card">
+    <div class="lambda-badge">λ KAIZERS // ПОДЗЕМНЫЙ ПАРКИНГ СЕКТОР-7</div>
+    <h1>СЕКТОР-7: РЕЗОНАНС</h1>
+
+    <div class="difficulty-bar">
+      <button type="button" class="diff-btn normal selected" id="btnModeNormal">
+        <b>НОРМАЛЬНЫЙ РЕЖИМ</b>
+        <span>Классическая парковка, больше оружия и патронов на карте.</span>
+      </button>
+      <button type="button" class="diff-btn hard" id="btnModeHard">
+        <b>СЛОЖНЫЙ РЕЖИМ</b>
+        <span>Другая планировка карты, гораздо больше крепких зомби и меньше оружия.</span>
+      </button>
+    </div>
+
+    <div class="story-log" id="modeDescriptionBox">
+      Наденьте костюм H.E.V. в верхней комнате, спуститесь на лифте <b>[E]</b> в подземный паркинг. Соберите <b>3 ключ-карты доступа</b>, зачистите врагов и откройте выходной шлюз <b>[E]</b>.
+    </div>
+    <div class="controls-grid">
+      <div class="hint-pill"><b>WASD</b> — движение &nbsp;|&nbsp; <b>SHIFT</b> — бесконечный бег</div>
+      <div class="hint-pill"><b>МЫШЬ</b> — обзор вверх/вниз/по сторонам &nbsp;|&nbsp; <b>SPACE</b> — прыжок</div>
+      <div class="hint-pill"><b>ЛКМ</b> — выстрел &nbsp;|&nbsp; <b>R</b> — перезарядка &nbsp;|&nbsp; <b>C</b> — присесть</div>
+      <div class="hint-pill"><b>E</b> — лифт, двери, подбор карт и оружия &nbsp;|&nbsp; <b>1-6</b> — слоты</div>
+    </div>
+    <div class="modal-actions">
+      <button class="start-btn" id="btnStartGame">ЗАПУСТИТЬ ИГРУ</button>
+      <button class="cutscene-trigger-btn" id="btnOpenCutscene">👁 КАТСЦЕНА КУРАТОРА</button>
+    </div>
+  </div>
+</div>
+
+<!-- End Modal -->
+<div class="screen-modal" id="endModal" style="display:none;">
+  <div class="modal-card">
+    <div class="lambda-badge" id="endBadge">λ ИТОГ ОПЕРАЦИИ</div>
+    <h1 id="endTitle">СЕКТОР ПРОЙДЕН</h1>
+    <div class="story-log" id="endDesc"></div>
+    <button class="start-btn" id="btnRestart">НАЧАТЬ ЗАНОВО</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ==========================================================================
+  // 1. SOUND ENGINE (CUSTOM AUDIO FILES + PROCEDURAL WEB AUDIO)
+  // ==========================================================================
+  const CUSTOM_SOUND_FILES = {
+    zombieRunner: 'fast-headcrab-zombie-scream.mp3',
+    zombieNormal: 'half-life-zombie-backwards.mp3',
+    crowbarSwing: 'udar-po-sushchestvu.mp3',
+    crowbarClang: 'half-life-crowbar-clang.mp3',
+    buttonClick:  'half-life-button.mp3',
+    shotgun:      'half-life-shotgun_B3q382p.mp3',
+    soldierRadio: 'half-life-gmod-death-sound-high-quality.mp3',
+    modeSwitch:   'vybor-rezhima.mp3',
+    suitCharge:   'half-life-suitchargeok.mp3',
+    flashlight:   'fonarik.mp3'
+  };
+
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.reverbNode = null;
+      this.noiseBuffer = null;
+      this.muted = false;
+      this.ambientStarted = false;
+      this.customBuffers = new Map();
+      this.loadedNames = [];
+    }
+
+    init() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+
+      if (!this.ctx) {
+        this.ctx = new AudioCtx();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.muted ? 0.0 : 0.85;
+
+        const sr = this.ctx.sampleRate;
+        const irLen = Math.floor(sr * 1.1);
+        const irBuf = this.ctx.createBuffer(2, irLen, sr);
+        for (let ch = 0; ch < 2; ch++) {
+          const d = irBuf.getChannelData(ch);
+          for (let i = 0; i < irLen; i++) {
+            d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / irLen, 2.8) * 0.32;
+          }
+        }
+        this.reverbNode = this.ctx.createConvolver();
+        this.reverbNode.buffer = irBuf;
+
+        const wet = this.ctx.createGain();
+        wet.gain.value = 0.22;
+        this.reverbNode.connect(wet);
+        wet.connect(this.master);
+        this.master.connect(this.ctx.destination);
+
+        const len = sr * 2.5;
+        this.noiseBuffer = this.ctx.createBuffer(1, len, sr);
+        const data = this.noiseBuffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < len; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + w * 0.029;
+          b1 = 0.985 * b1 + w * 0.032;
+          b2 = 0.950 * b2 + w * 0.048;
+          data[i] = (b0 + b1 + b2 + w * 0.18) * 1.4;
+        }
+        this.autoLoadFromDisk();
+      }
+
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      if (!this.ambientStarted && this.ctx.state === 'running') this.startAmbient();
+    }
+
+    async autoLoadFromDisk() {
+      if (!this.ctx) return;
+      for (const [key, fileName] of Object.entries(CUSTOM_SOUND_FILES)) {
+        for (const url of [`./${fileName}`, `./sounds/${fileName}`]) {
+          try {
+            const res = await fetch(url);
+            if (!res.ok) continue;
+            const arr = await res.arrayBuffer();
+            const buf = await this.ctx.decodeAudioData(arr);
+            this.customBuffers.set(key, buf);
+            if (!this.loadedNames.includes(fileName)) this.loadedNames.push(fileName);
+            break;
+          } catch (_) {}
+        }
+      }
+    }
+
+    async loadUserAudioFiles(fileList) {
+      this.init();
+      if (!this.ctx || !fileList) return 0;
+      let count = 0;
+      for (const f of Array.from(fileList)) {
+        const lower = f.name.toLowerCase();
+        let key = null;
+        if (lower.includes('fast-headcrab') || lower.includes('scream')) key = 'zombieRunner';
+        else if (lower.includes('zombie') || lower.includes('backwards')) key = 'zombieNormal';
+        else if (lower.includes('shotgun')) key = 'shotgun';
+        else if (lower.includes('crowbar')) key = 'crowbarClang';
+        else if (lower.includes('udar')) key = 'crowbarSwing';
+        else if (lower.includes('button')) key = 'buttonClick';
+        else if (lower.includes('vybor') || lower.includes('rezhim')) key = 'modeSwitch';
+        else if (lower.includes('suitcharge')) key = 'suitCharge';
+        else if (lower.includes('fonarik')) key = 'flashlight';
+        else if (lower.includes('death') || lower.includes('gmod') || lower.includes('soldier') || lower.includes('combine')) key = 'soldierRadio';
+
+        if (key) {
+          try {
+            const arr = await f.arrayBuffer();
+            const buf = await this.ctx.decodeAudioData(arr);
+            this.customBuffers.set(key, buf);
+            if (!this.loadedNames.includes(f.name)) this.loadedNames.push(f.name);
+            count++;
+          } catch (_) {}
+        }
+      }
+      return count;
+    }
+
+    _playCustom(key, vol = 0.78, rate = 1.0) {
+      if (!this.ensureReady()) return false;
+      const buf = this.customBuffers.get(key);
+      if (!buf) return false;
+      try {
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.playbackRate.value = rate;
+        const g = this.ctx.createGain();
+        g.gain.value = vol;
+        src.connect(g);
+        g.connect(this.master || this.ctx.destination);
+        src.start();
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    ensureReady() {
+      if (!this.ctx) this.init();
+      if (!this.ctx || this.muted) return false;
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return true;
+    }
+
+    toggleMute() {
+      this.muted = !this.muted;
+      this.init();
+      if (this.master && this.ctx) {
+        this.master.gain.setValueAtTime(this.muted ? 0.0 : 0.85, this.ctx.currentTime);
+      }
+      return !this.muted;
+    }
+
+    startAmbient() {
+      if (!this.ctx || this.ambientStarted) return;
+      this.ambientStarted = true;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.value = 50;
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 95;
+      g.gain.value = 0.045;
+      osc.connect(lp); lp.connect(g); g.connect(this.master);
+      osc.start();
+    }
+
+    playBlip(freq = 880, duration = 0.08, type = 'sine', vol = 0.22) {
+      if (!this.ensureReady()) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + duration);
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(g); g.connect(this.master);
+      osc.start(now); osc.stop(now + duration);
+    }
+
+    playSprintStart() {
+      if (this._playCustom('modeSwitch', 0.55, 1.12)) return;
+      if (!this.ensureReady()) return;
+      const now = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.Q.value = 2.6;
+      bp.frequency.setValueAtTime(240, now);
+      bp.frequency.exponentialRampToValueAtTime(1750, now + 0.14);
+      bp.frequency.exponentialRampToValueAtTime(480, now + 0.28);
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.01, now);
+      g.gain.linearRampToValueAtTime(0.28, now + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.29);
+
+      src.connect(bp); bp.connect(g); g.connect(this.master);
+      src.start(now, Math.random() * 0.4, 0.3);
+    }
+
+    playFlashlightClick() {
+      if (this._playCustom('flashlight', 0.72, 1.0)) return;
+      this.playBlip(1700, 0.035, 'square', 0.2);
+      setTimeout(() => this.playBlip(2250, 0.025, 'triangle', 0.15), 25);
+    }
+
+    playWeaponSwitch(w) {
+      if (!this.ensureReady()) return;
+      const now = this.ctx.currentTime;
+      if (w === 0) {
+        this.playBlip(1150, 0.11, 'triangle', 0.22);
+      } else if (w === 1 || w === 3) {
+        this.playBlip(1420, 0.04, 'square', 0.18);
+        setTimeout(() => this.playBlip(1950, 0.045, 'square', 0.18), 55);
+      } else if (w === 2) {
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const f = this.ctx.createBiquadFilter();
+        f.type = 'bandpass'; f.frequency.setValueAtTime(880, now);
+        f.frequency.linearRampToValueAtTime(1750, now + 0.17); f.Q.value = 3.0;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.28, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        noise.connect(f); f.connect(g); g.connect(this.master);
+        noise.start(now); noise.stop(now + 0.2);
+      } else if (w === 4) {
+        for (let i = 0; i < 4; i++) {
+          setTimeout(() => this.playBlip(1800 + i * 150, 0.025, 'triangle', 0.16), i * 30);
+        }
+      } else if (w === 5) {
+        this.playBlip(520, 0.12, 'sawtooth', 0.22);
+        setTimeout(() => this.playBlip(1120, 0.16, 'sine', 0.26), 90);
+      }
+    }
+
+    playCrowbar(hit = false) {
+      if (hit && this._playCustom('crowbarClang', 0.72, 1.0)) return;
+      if (!hit && this._playCustom('crowbarSwing', 0.65, 1.0)) return;
+      if (!this.ensureReady()) return;
+      const now = this.ctx.currentTime;
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = this.noiseBuffer;
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'bandpass'; f.frequency.setValueAtTime(420, now);
+      f.frequency.exponentialRampToValueAtTime(1250, now + 0.14);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.3, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      noise.connect(f); f.connect(g); g.connect(this.master);
+      noise.start(now); noise.stop(now + 0.16);
+
+      if (hit) {
+        [620, 1480, 2420].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const og = this.ctx.createGain();
+          osc.type = idx === 0 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.9, now + 0.24);
+          og.gain.setValueAtTime(0.26 / (idx + 1), now);
+          og.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.connect(og); og.connect(this.master); og.connect(this.reverbNode);
+          osc.start(now); osc.stop(now + 0.25);
+        });
+      }
+    }
+
+    playGunshot(type) {
+      if (type === 'shotgun' && this._playCustom('shotgun', 0.82, 1.0)) return;
+      if (!this.ensureReady()) return;
+      const now = this.ctx.currentTime;
+      if (type === 'tau') {
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc1.type = 'sawtooth';
+        osc2.type = 'triangle';
+        osc1.frequency.setValueAtTime(1280, now);
+        osc1.frequency.exponentialRampToValueAtTime(210, now + 0.26);
+        osc2.frequency.setValueAtTime(1840, now);
+        osc2.frequency.exponentialRampToValueAtTime(420, now + 0.22);
+        g.gain.setValueAtTime(0.36, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+        osc1.connect(g); osc2.connect(g); g.connect(this.master); g.connect(this.reverbNode);
+        osc1.start(now); osc2.start(now);
+        osc1.stop(now + 0.28); osc2.stop(now + 0.28);
+        return;
+      }
+
+      const cfg = {
+        pistol:  { dur: 0.22, fStart: 3600, fEnd: 320, vol: 0.65, punch: 195 },
+        shotgun: { dur: 0.50, fStart: 2500, fEnd: 150, vol: 0.95, punch: 130 },
+        smg:     { dur: 0.16, fStart: 4100, fEnd: 420, vol: 0.55, punch: 230 },
+        magnum:  { dur: 0.44, fStart: 3200, fEnd: 210, vol: 0.92, punch: 150 }
+      }[type];
+
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = this.noiseBuffer;
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(cfg.fStart, now);
+      f.frequency.exponentialRampToValueAtTime(cfg.fEnd, now + cfg.dur);
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(cfg.vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + cfg.dur);
+
+      noise.connect(f); f.connect(g);
+      g.connect(this.master); g.connect(this.reverbNode);
+      noise.start(now); noise.stop(now + cfg.dur);
+
+      const osc = this.ctx.createOscillator();
+      const og = this.ctx.createGain();
+      osc.frequency.setValueAtTime(cfg.punch, now);
+      osc.frequency.exponentialRampToValueAtTime(42, now + 0.15);
+      og.gain.setValueAtTime(cfg.vol * 0.8, now);
+      og.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.connect(og); og.connect(this.master);
+      osc.start(now); osc.stop(now + 0.16);
+
+      if (type === 'shotgun') {
+        setTimeout(() => this.playBlip(310, 0.05, 'square', 0.2), 300);
+        setTimeout(() => this.playBlip(470, 0.05, 'square', 0.2), 385);
+      }
+    }
+
+    // Звук зомби только вблизи игрока (дистанция < 9.5 м)
+    playZombieCry(distance = 5, isRunner = false) {
+      if (distance > 9.5) return;
+      if (!this.ensureReady()) return;
+      const vol = Math.max(0.14, Math.min(0.95, 1.0 - distance / 9.5));
+
+      if (isRunner && this._playCustom('zombieRunner', vol, 1.0)) return;
+      if (!isRunner && this._playCustom('zombieNormal', vol, 0.88)) return;
+
+      const now = this.ctx.currentTime;
+      if (isRunner) {
+        const dur = 0.65;
+        const osc1 = this.ctx.createOscillator();
+        const lfo = this.ctx.createOscillator();
+        const lfoGain = this.ctx.createGain();
+        osc1.type = 'sawtooth';
+        osc1.frequency.setValueAtTime(340, now);
+        osc1.frequency.exponentialRampToValueAtTime(640, now + 0.18);
+        osc1.frequency.exponentialRampToValueAtTime(210, now + dur);
+
+        lfo.frequency.value = 38;
+        lfoGain.gain.value = 55;
+        lfo.connect(lfoGain); lfoGain.connect(osc1.frequency);
+
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1150, now);
+        bp.Q.value = 3.5;
+
+        const env = this.ctx.createGain();
+        env.gain.setValueAtTime(vol * 0.52, now);
+        env.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        osc1.connect(bp); bp.connect(env); env.connect(this.master); env.connect(this.reverbNode);
+        osc1.start(now); lfo.start(now);
+        osc1.stop(now + dur); lfo.stop(now + dur);
+      } else {
+        const dur = 0.95;
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        osc1.type = 'sawtooth';
+        osc2.type = 'triangle';
+        osc1.frequency.setValueAtTime(48, now);
+        osc1.frequency.exponentialRampToValueAtTime(112, now + dur * 0.9);
+        osc2.frequency.setValueAtTime(32, now);
+        osc2.frequency.exponentialRampToValueAtTime(76, now + dur * 0.9);
+
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(240, now);
+        lp.frequency.exponentialRampToValueAtTime(680, now + dur * 0.85);
+
+        const env = this.ctx.createGain();
+        env.gain.setValueAtTime(0.003, now);
+        env.gain.linearRampToValueAtTime(vol * 0.58, now + dur * 0.82);
+        env.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        osc1.connect(lp); osc2.connect(lp);
+        lp.connect(env); env.connect(this.master); env.connect(this.reverbNode);
+        osc1.start(now); osc2.start(now);
+        osc1.stop(now + dur + 0.02); osc2.stop(now + dur + 0.02);
+      }
+    }
+
+    playSoldierRadioBeep(distance = 8, isAlert = false, lineText = '') {
+      if (distance > 14) return;
+      if (!this.ensureReady()) return;
+      const vol = Math.max(0.12, Math.min(0.88, 1.0 - distance / 14));
+      if (this._playCustom('soldierRadio', vol, isAlert ? 1.04 : 0.96)) return;
+
+      const now = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass'; bp.frequency.value = 1850; bp.Q.value = 4.2;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(vol * 0.25, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      src.connect(bp); bp.connect(g); g.connect(this.master);
+      src.start(now, 0, 0.15);
+      this.playBlip(1920, 0.032, 'square', vol * 0.24);
+
+      const syllables = Math.max(3, Math.min(6, Math.ceil((lineText || 'target').length / 8)));
+      const baseFreqs = isAlert ? [210, 265, 185, 310] : [165, 195, 150];
+      for (let i = 0; i < syllables; i++) {
+        const t0 = now + 0.055 + i * 0.095;
+        const osc = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter();
+        const vg = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(baseFreqs[i % baseFreqs.length], t0);
+        osc.frequency.exponentialRampToValueAtTime(baseFreqs[i % baseFreqs.length] * 1.18, t0 + 0.075);
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(isAlert ? 1250 : 980, t0);
+        filter.Q.value = 4.5;
+        vg.gain.setValueAtTime(0.001, t0);
+        vg.gain.linearRampToValueAtTime(vol * 0.34, t0 + 0.015);
+        vg.gain.exponentialRampToValueAtTime(0.001, t0 + 0.085);
+        osc.connect(filter); filter.connect(vg); vg.connect(this.master);
+        osc.start(t0); osc.stop(t0 + 0.09);
+      }
+      setTimeout(() => this.playBlip(1540, 0.028, 'square', vol * 0.2), 55 + syllables * 95 + 15);
+    }
+
+    playDoor(isElevator = false) {
+      if (this._playCustom('buttonClick', 0.72, isElevator ? 0.85 : 1.0)) return;
+      if (!this.ensureReady()) return;
+      const now = this.ctx.currentTime;
+      const dur = isElevator ? 1.25 : 0.85;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(72, now + 0.05);
+      osc.frequency.linearRampToValueAtTime(isElevator ? 142 : 112, now + dur * 0.85);
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 320;
+      gain.gain.setValueAtTime(0.001, now + 0.05);
+      gain.gain.linearRampToValueAtTime(0.3, now + 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(lp); lp.connect(gain); gain.connect(this.master); gain.connect(this.reverbNode);
+      osc.start(now + 0.05); osc.stop(now + dur);
+      setTimeout(() => this.playBlip(135, 0.1, 'square', 0.22), Math.floor((dur - 0.1) * 1000));
+    }
+
+    playPowerUp() {
+      if (this._playCustom('suitCharge', 0.75, 1.0)) return;
+      if (!this.ensureReady()) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(65, now);
+      osc.frequency.exponentialRampToValueAtTime(340, now + 0.9);
+      g.gain.setValueAtTime(0.24, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+      osc.connect(g); g.connect(this.master); g.connect(this.reverbNode);
+      osc.start(now); osc.stop(now + 0.96);
+      setTimeout(() => this.playHEV(2), 380);
+    }
+
+    playFootstep(stepIdx = 0, sprinting = false) {
+      if (!this.ensureReady()) return;
+      const now = this.ctx.currentTime;
+      const pitch = (stepIdx % 2 === 0 ? 1.0 : 1.12) + (Math.random() * 0.06 - 0.03);
+      const vol = sprinting ? 0.32 : 0.21;
+
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(128 * pitch, now);
+      osc.frequency.exponentialRampToValueAtTime(42, now + 0.09);
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.connect(g); g.connect(this.master);
+      osc.start(now); osc.stop(now + 0.1);
+
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = this.noiseBuffer;
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'bandpass'; f.frequency.value = 980 * pitch; f.Q.value = 2.4;
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(vol * 0.45, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+      noise.connect(f); f.connect(ng); ng.connect(this.master);
+      noise.start(now); noise.stop(now + 0.08);
+    }
+
+    playHEV(count = 3) {
+      for (let i = 0; i < count; i++) {
+        setTimeout(() => this.playBlip(660 + i * 220, 0.1, 'sine', 0.22), i * 105);
+      }
+    }
+  }
+
+  const sound = new SoundEngine();
+
+  // ==========================================================================
+  // 2. PROCEDURAL TEXTURES
+  // ==========================================================================
+  function createProceduralTextures(gl) {
+    function makeTex(size, drawFn) {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const g = c.getContext('2d');
+      drawFn(g, size);
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      return tex;
+    }
+
+    const wallLab = makeTex(512, (g, s) => {
+      g.fillStyle = '#4e545c';
+      g.fillRect(0, 0, s, s);
+      for (let i = 0; i < 4000; i++) {
+        g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.055)';
+        g.fillRect(Math.random() * s, Math.random() * s, 3, 3);
+      }
+      g.fillStyle = '#262b32';
+      g.fillRect(0, 0, s, 48);
+      g.fillStyle = '#1b586e';
+      g.fillRect(0, 236, s, 34);
+      g.fillStyle = '#d69700';
+      g.fillRect(0, 424, s, 88);
+      g.fillStyle = '#121316';
+      for (let x = -128; x < s + 128; x += 64) {
+        g.beginPath();
+        g.moveTo(x, 424); g.lineTo(x + 32, 424);
+        g.lineTo(x - 8, 512); g.lineTo(x - 40, 512);
+        g.closePath(); g.fill();
+      }
+      g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 5;
+      g.strokeRect(3, 3, s - 6, s - 6);
+      g.beginPath(); g.moveTo(s/2, 48); g.lineTo(s/2, 424); g.stroke();
+    });
+
+    const floorMetal = makeTex(512, (g, s) => {
+      g.fillStyle = '#23272d';
+      g.fillRect(0, 0, s, s);
+      g.strokeStyle = '#121418'; g.lineWidth = 6;
+      for (let i = 0; i <= s; i += 128) {
+        g.beginPath(); g.moveTo(i, 0); g.lineTo(i, s); g.stroke();
+        g.beginPath(); g.moveTo(0, i); g.lineTo(s, i); g.stroke();
+      }
+      g.fillStyle = 'rgba(220, 175, 45, 0.25)';
+      g.fillRect(18, 0, 8, s);
+      g.fillRect(s - 26, 0, 8, s);
+    });
+
+    const ceilingTex = makeTex(512, (g, s) => {
+      g.fillStyle = '#181c21';
+      g.fillRect(0, 0, s, s);
+      g.strokeStyle = '#0b0d10'; g.lineWidth = 8;
+      g.strokeRect(6, 6, s - 12, s - 12);
+      g.fillStyle = '#dcf5ff';
+      g.fillRect(96, 216, 320, 80);
+    });
+
+    const doorTex = makeTex(512, (g, s) => {
+      g.fillStyle = '#363d47';
+      g.fillRect(0, 0, s, s);
+      g.fillStyle = '#ff8c00';
+      g.fillRect(36, 42, s - 72, 34);
+      g.fillRect(36, s - 76, s - 72, 34);
+
+      g.fillStyle = '#15181d';
+      g.fillRect(62, 108, s - 124, s - 216);
+
+      const cx = s / 2, cy = s / 2;
+      g.strokeStyle = '#ff9d00';
+      g.lineWidth = 16;
+      g.beginPath();
+      g.arc(cx, cy, 88, 0, Math.PI * 2);
+      g.stroke();
+
+      g.fillStyle = '#ff9d00';
+      g.beginPath();
+      g.moveTo(cx - 24, cy - 48);
+      g.lineTo(cx - 4, cy - 48);
+      g.lineTo(cx + 38, cy + 48);
+      g.lineTo(cx + 16, cy + 48);
+      g.lineTo(cx + 2, cy + 12);
+      g.lineTo(cx - 22, cy + 48);
+      g.lineTo(cx - 44, cy + 48);
+      g.lineTo(cx - 8, cy - 8);
+      g.closePath();
+      g.fill();
+    });
+
+    const crateTex = makeTex(256, (g, s) => {
+      g.fillStyle = '#75522d';
+      g.fillRect(0, 0, s, s);
+      g.strokeStyle = '#422c15'; g.lineWidth = 18;
+      g.strokeRect(9, 9, s - 18, s - 18);
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(s, s); g.stroke();
+    });
+
+    const wallBio = makeTex(512, (g, s) => {
+      g.fillStyle = '#444a52';
+      g.fillRect(0, 0, s, s);
+      g.fillStyle = '#731616';
+      g.beginPath();
+      g.arc(256, 240, 92, 0, Math.PI * 2);
+      g.arc(310, 295, 56, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#c48b00';
+      g.fillRect(0, 428, s, 84);
+    });
+
+    return { 1: wallLab, 2: floorMetal, 3: ceilingTex, 4: doorTex, 5: crateTex, 6: wallBio };
+  }
+
+  // ==========================================================================
+  // 3. WEBGL2 3D ENGINE
+  // ==========================================================================
+  const canvas = document.getElementById('glCanvas');
+  const gl = canvas.getContext('webgl2', { antialias: true });
+
+  const VS_SRC = `#version 300 es
+    layout(location = 0) in vec3 aPos;
+    layout(location = 1) in vec3 aNorm;
+    layout(location = 2) in vec2 aUv;
+
+    uniform mat4 uProj;
+    uniform mat4 uView;
+    uniform mat4 uModel;
+
+    out vec3 vWorldPos;
+    out vec3 vNorm;
+    out vec2 vUv;
+
+    void main() {
+      vec4 wp = uModel * vec4(aPos, 1.0);
+      vWorldPos = wp.xyz;
+      vNorm = mat3(uModel) * aNorm;
+      vUv = aUv;
+      gl_Position = uProj * uView * wp;
+    }
+  `;
+
+  const FS_SRC = `#version 300 es
+    precision highp float;
+
+    in vec3 vWorldPos;
+    in vec3 vNorm;
+    in vec2 vUv;
+
+    uniform sampler2D uTex;
+    uniform int uUseTex;
+    uniform vec3 uColorTint;
+    uniform vec3 uCamPos;
+    uniform vec3 uCamDir;
+    uniform int uFlashlightOn;
+    uniform float uMuzzleFlash;
+    uniform vec3 uBeaconPos;
+    uniform vec3 uBeaconCol;
+    uniform float uEmissive;
+
+    out vec4 outColor;
+
+    void main() {
+      vec4 base = (uUseTex == 1) ? texture(uTex, vUv) : vec4(1.0);
+      vec3 albedo = base.rgb * uColorTint;
+      vec3 N = normalize(vNorm);
+
+      vec3 ambient = albedo * (0.16 + 0.06 * max(N.y, 0.0));
+      vec3 toFrag = vWorldPos - uCamPos;
+      float dCam = length(toFrag);
+      vec3 Lcam = -toFrag / max(dCam, 0.001);
+      float diffCam = max(dot(N, Lcam), 0.0);
+
+      vec3 camLight = vec3(0.0);
+      if (uFlashlightOn == 1) {
+        float spotCos = dot(normalize(toFrag), normalize(uCamDir));
+        float spotFactor = smoothstep(0.82, 0.96, spotCos);
+        float attFlash = 1.0 / (1.0 + 0.05 * dCam + 0.015 * dCam * dCam);
+        camLight += vec3(1.55, 1.50, 1.38) * diffCam * attFlash * (spotFactor * 1.4 + 0.16);
+      } else {
+        float attDim = 1.0 / (1.0 + 0.18 * dCam + 0.06 * dCam * dCam);
+        camLight += vec3(0.5, 0.5, 0.54) * diffCam * attDim;
+      }
+
+      if (uMuzzleFlash > 0.05) {
+        float attMuz = 1.0 / (1.0 + 0.08 * dCam + 0.025 * dCam * dCam);
+        camLight += vec3(3.2, 2.2, 1.0) * uMuzzleFlash * diffCam * attMuz;
+      }
+
+      vec3 L2 = uBeaconPos - vWorldPos;
+      float d2 = length(L2);
+      L2 /= max(d2, 0.001);
+      float att2 = 1.0 / (1.0 + 0.05 * d2 + 0.014 * d2 * d2);
+      float diff2 = max(dot(N, L2), 0.0);
+
+      vec3 lit = ambient + albedo * (camLight + uBeaconCol * diff2 * att2) + albedo * uEmissive;
+      float fogFactor = clamp((dCam - 10.0) / 40.0, 0.0, 0.92);
+      vec3 fogColor = vec3(0.035, 0.042, 0.052);
+      outColor = vec4(mix(lit, fogColor, fogFactor), 1.0);
+    }
+  `;
+
+  function compileShader(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    return sh;
+  }
+
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS_SRC));
+  gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS_SRC));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+
+  const loc = {
+    uProj: gl.getUniformLocation(prog, 'uProj'),
+    uView: gl.getUniformLocation(prog, 'uView'),
+    uModel: gl.getUniformLocation(prog, 'uModel'),
+    uTex: gl.getUniformLocation(prog, 'uTex'),
+    uUseTex: gl.getUniformLocation(prog, 'uUseTex'),
+    uColorTint: gl.getUniformLocation(prog, 'uColorTint'),
+    uCamPos: gl.getUniformLocation(prog, 'uCamPos'),
+    uCamDir: gl.getUniformLocation(prog, 'uCamDir'),
+    uFlashlightOn: gl.getUniformLocation(prog, 'uFlashlightOn'),
+    uMuzzleFlash: gl.getUniformLocation(prog, 'uMuzzleFlash'),
+    uBeaconPos: gl.getUniformLocation(prog, 'uBeaconPos'),
+    uBeaconCol: gl.getUniformLocation(prog, 'uBeaconCol'),
+    uEmissive: gl.getUniformLocation(prog, 'uEmissive'),
+  };
+
+  const Mat4 = {
+    identity() { return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]); },
+    perspective(fovRad, aspect, near, far) {
+      const f = 1.0 / Math.tan(fovRad / 2);
+      const nf = 1 / (near - far);
+      return new Float32Array([
+        f / aspect, 0, 0, 0,  0, f, 0, 0,
+        0, 0, (far + near) * nf, -1,  0, 0, 2 * far * near * nf, 0
+      ]);
+    },
+    multiply(a, b) {
+      const out = new Float32Array(16);
+      for (let c = 0; c < 4; c++) {
+        for (let r = 0; r < 4; r++) {
+          out[c*4 + r] =
+            a[0*4 + r] * b[c*4 + 0] +
+            a[1*4 + r] * b[c*4 + 1] +
+            a[2*4 + r] * b[c*4 + 2] +
+            a[3*4 + r] * b[c*4 + 3];
+        }
+      }
+      return out;
+    },
+    translate(m, x, y, z) { return Mat4.multiply(m, new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1])); },
+    scale(m, x, y, z) { return Mat4.multiply(m, new Float32Array([x,0,0,0, 0,y,0,0, 0,0,z,0, 0,0,0,1])); },
+    rotateY(m, rad) {
+      const c = Math.cos(rad), s = Math.sin(rad);
+      return Mat4.multiply(m, new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]));
+    },
+    rotateX(m, rad) {
+      const c = Math.cos(rad), s = Math.sin(rad);
+      return Mat4.multiply(m, new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]));
+    },
+    rotateZ(m, rad) {
+      const c = Math.cos(rad), s = Math.sin(rad);
+      return Mat4.multiply(m, new Float32Array([c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1]));
+    }
+  };
+
+  function projectToScreen(wx, wy, wz, proj, view, viewW, viewH) {
+    const vp = Mat4.multiply(proj, view);
+    const x = vp[0]*wx + vp[4]*wy + vp[8]*wz + vp[12];
+    const y = vp[1]*wx + vp[5]*wy + vp[9]*wz + vp[13];
+    const w = vp[3]*wx + vp[7]*wy + vp[11]*wz + vp[15];
+    if (w <= 0.1) return null;
+    const ndcX = x / w;
+    const ndcY = y / w;
+    if (ndcX < -1.1 || ndcX > 1.1 || ndcY < -1.1 || ndcY > 1.1) return null;
+    return {
+      x: (ndcX * 0.5 + 0.5) * viewW,
+      y: (-ndcY * 0.5 + 0.5) * viewH
+    };
+  }
+
+  function createBoxMesh() {
+    const v = [
+      -0.5,-0.5, 0.5, 0,0,1, 0,1,  0.5,-0.5, 0.5, 0,0,1, 1,1,  0.5, 0.5, 0.5, 0,0,1, 1,0,
+      -0.5,-0.5, 0.5, 0,0,1, 0,1,  0.5, 0.5, 0.5, 0,0,1, 1,0, -0.5, 0.5, 0.5, 0,0,1, 0,0,
+       0.5,-0.5,-0.5, 0,0,-1,0,1, -0.5,-0.5,-0.5, 0,0,-1,1,1, -0.5, 0.5,-0.5, 0,0,-1,1,0,
+       0.5,-0.5,-0.5, 0,0,-1,0,1, -0.5, 0.5,-0.5, 0,0,-1,1,0,  0.5, 0.5,-0.5, 0,0,-1,0,0,
+      -0.5,-0.5,-0.5,-1,0,0, 0,1, -0.5,-0.5, 0.5,-1,0,0, 1,1, -0.5, 0.5, 0.5,-1,0,0, 1,0,
+      -0.5,-0.5,-0.5,-1,0,0, 0,1, -0.5, 0.5, 0.5,-1,0,0, 1,0, -0.5, 0.5,-0.5,-1,0,0, 0,0,
+       0.5,-0.5, 0.5, 1,0,0, 0,1,  0.5,-0.5,-0.5, 1,0,0, 1,1,  0.5, 0.5,-0.5, 1,0,0, 1,0,
+       0.5,-0.5, 0.5, 1,0,0, 0,1,  0.5, 0.5,-0.5, 1,0,0, 1,0,  0.5, 0.5, 0.5, 1,0,0, 0,0,
+      -0.5, 0.5, 0.5, 0,1,0, 0,1,  0.5, 0.5, 0.5, 0,1,0, 1,1,  0.5, 0.5,-0.5, 0,1,0, 1,0,
+      -0.5, 0.5, 0.5, 0,1,0, 0,1,  0.5, 0.5,-0.5, 0,1,0, 1,0, -0.5, 0.5,-0.5, 0,1,0, 0,0,
+      -0.5,-0.5,-0.5, 0,-1,0,0,1,  0.5,-0.5,-0.5, 0,-1,0,1,1,  0.5,-0.5, 0.5, 0,-1,0,1,0,
+      -0.5,-0.5,-0.5, 0,-1,0,0,1,  0.5,-0.5, 0.5, 0,-1,0,1,0, -0.5,-0.5, 0.5, 0,-1,0,0,0,
+    ];
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const vbo = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 32, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 32, 12);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 32, 24);
+    return { vao, count: 36 };
+  }
+
+  const boxMesh = createBoxMesh();
+  const textures = createProceduralTextures(gl);
+
+  function drawBox(modelMat, texId, tint = [1, 1, 1], emissive = 0.0) {
+    gl.uniformMatrix4fv(loc.uModel, false, modelMat);
+    if (texId && textures[texId]) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, textures[texId]);
+      gl.uniform1i(loc.uTex, 0);
+      gl.uniform1i(loc.uUseTex, 1);
+    } else {
+      gl.uniform1i(loc.uUseTex, 0);
+    }
+    gl.uniform3fv(loc.uColorTint, tint);
+    gl.uniform1f(loc.uEmissive, emissive);
+    gl.bindVertexArray(boxMesh.vao);
+    gl.drawArrays(gl.TRIANGLES, 0, boxMesh.count);
+  }
+
+  // ==========================================================================
+  // 4. MAPS, DIFFICULTIES & WEAPON SPECS
+  // ==========================================================================
+  const CELL = 3.0;
+  const WALL_H = 5.6;
+  const UPPER_Y = 2.2;
+
+  const ARRIVAL_MAP = [
+    [1,1,1,1,1,1,1,1,1,1,1,1],
+    [1,0,0,0,1,0,0,0,0,1,0,1],
+    [1,0,0,0,4,0,0,0,0,0,0,1],
+    [1,0,0,0,1,0,0,0,0,1,0,1],
+    [1,1,1,1,1,1,0,8,1,1,1,1],
+    [1,1,1,1,1,1,1,1,1,1,1,1]
+  ];
+
+  // Нормальный режим — карта стоянки как и задумано
+  const NORMAL_PARKING_MAP = [
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,1,2,2,2,2,2,2,1,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,1,2,2,2,2,2,2,1,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,1,3,3,2,2,3,3,1,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,1,1,1,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,1,1,1,1],
+    [1,2,2,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,2,2,1],
+    [1,2,2,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,2,2,1],
+    [1,1,1,1,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,1,1,1,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,6,6,0,0,6,6,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,1,1,1,1,0,0,1,1,1,1,1,1,0,0,1,1,1,1,1,1,0,0,1,1,1,1,0,0,1,1,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,1,3,3,2,2,3,3,1,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,1,2,2,2,2,2,2,1,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,1,2,2,2,2,2,2,1,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,1],
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+  ];
+
+  // Сложный режим — переработанная карта стоянки с широкими проходимыми коридорами (минимум 2-3 клетки между препятствиями)
+  const HARD_PARKING_MAP = [
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,2,2,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,2,2,2,2,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,2,2,2,2,1],
+    [1,0,0,0,0,1,1,1,0,0,0,0,0,0,6,6,6,6,0,0,0,0,0,0,1,1,1,0,0,0,0,1],
+    [1,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,2,3,0,0,0,0,0,0,1,1,1,0,0,0,2,2,0,0,0,1,1,1,0,0,0,0,0,0,3,2,1],
+    [1,2,3,0,0,0,0,0,0,1,1,1,0,0,0,2,2,0,0,0,1,1,1,0,0,0,0,0,0,3,2,1],
+    [1,2,3,0,0,0,0,0,0,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,0,0,0,0,3,2,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,1,1,1,0,0,0,0,6,0,0,0,0,0,0,6,0,0,0,0,1,1,1,0,0,0,0,1],
+    [1,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,2,2,3,0,0,0,0,0,0,1,1,1,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,3,2,2,1],
+    [1,2,2,3,0,0,0,0,0,0,1,1,1,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,3,2,2,1],
+    [1,2,2,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,2,2,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,1],
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+  ];
+
+  const NORMAL_PILLARS = [
+    { gx: 5,  gz: 3  }, { gx: 9,  gz: 3  }, { gx: 22, gz: 3  }, { gx: 26, gz: 3  },
+    { gx: 5,  gz: 12 }, { gx: 9,  gz: 12 }, { gx: 22, gz: 12 }, { gx: 26, gz: 12 },
+    { gx: 5,  gz: 20 }, { gx: 9,  gz: 20 }, { gx: 22, gz: 20 }, { gx: 26, gz: 20 }
+  ];
+
+  const HARD_PILLARS = [
+    { gx: 4,  gz: 3  }, { gx: 11, gz: 3  }, { gx: 20, gz: 3  }, { gx: 24, gz: 3  },
+    { gx: 4,  gz: 12 }, { gx: 11, gz: 12 }, { gx: 20, gz: 12 }, { gx: 27, gz: 12 },
+    { gx: 6,  gz: 20 }, { gx: 15, gz: 20 }, { gx: 24, gz: 20 }
+  ];
+
+  // Weapon definitions: 0 Crowbar, 1 9mm, 2 Shotgun, 3 SMG, 4 .357, 5 Tau Cannon
+  const WEAPON_SPECS = [
+    { name: 'МОНТИРОВКА',   auto: true,  rate: 0.16, pellets: 1, spread: 0.03,  range: 3.1,  dmg: 85,  falloff: 1.0,  magSize: 0 },
+    { name: 'ПИСТОЛЕТ 9MM', auto: false, rate: 0.19, pellets: 1, spread: 0.015, range: 32.0, dmg: 58,  falloff: 0.85, magSize: 18 },
+    { name: 'ДРОБОВИК',     auto: false, rate: 0.68, pellets: 8, spread: 0.10,  range: 16.0, dmg: 115, falloff: 0.22, magSize: 8 },
+    { name: 'АВТОМАТ MP5',  auto: true,  rate: 0.10, pellets: 1, spread: 0.04,  range: 26.0, dmg: 42,  falloff: 0.75, magSize: 32 },
+    { name: 'РЕВОЛЬВЕР .357',auto: false, rate: 0.50, pellets: 1, spread: 0.008, range: 40.0, dmg: 165, falloff: 0.95, magSize: 6 },
+    { name: 'ТАУ-ПУШКА',    auto: false, rate: 0.34, pellets: 1, spread: 0.004, range: 46.0, dmg: 240, falloff: 0.98, magSize: 50 }
+  ];
+
+  const GMAN_CUTSCENE_LINES = [
+    {
+      speaker: 'НЕИЗВЕСТНЫЙ КУРАТОР // КОСТЮМ-ТЕНЬ',
+      speakerType: 'gman',
+      text: 'Приветствую вас, оператор «Кайзер»... Внизу раскинулся многоуровневый подземный паркинг с колоннами и арматурой.'
+    },
+    {
+      speaker: 'НЕИЗВЕСТНЫЙ КУРАТОР // НОВЫЙ ПРОТОКОЛ',
+      speakerType: 'gman',
+      text: 'Поднимайтесь по ступенчатым коридорам на верхние ярусы парковки и соберите 3 ключ-карты доступа.'
+    },
+    {
+      speaker: 'НЕИЗВЕСТНЫЙ КУРАТОР // ПРЕДУПРЕЖДЕНИЕ',
+      speakerType: 'gman',
+      text: 'На сложном режиме карта меняется, врагов становится в разы больше, а их живучесть и урон возрастают.'
+    }
+  ];
+
+  const INGAME_CUTSCENES = {
+    descended: [
+      {
+        speaker: 'КАЙЗЕР // ОПЕРАТОР H.E.V.',
+        speakerType: 'kaizer',
+        text: 'Лифт прибыл на подземную стоянку. Нужно найти 3 ключ-карты доступа, зачистить сектор и открыть шлюз.'
+      }
+    ],
+    tauFound: [
+      {
+        speaker: 'КАЙЗЕР // ОПЕРАТОР H.E.V.',
+        speakerType: 'kaizer',
+        text: 'Найдена Тау-пушка (Слот 6). Энергетический луч легко пробивает тяжёлых мутантов и броню Combine.'
+      }
+    ],
+    allCardsFound: [
+      {
+        speaker: 'КАЙЗЕР // ОПЕРАТОР H.E.V.',
+        speakerType: 'kaizer',
+        text: 'Все три ключ-карты доступа собраны! Осталось зачистить парковку и открыть выходной шлюз.'
+      }
+    ]
+  };
+
+  let selectedDifficulty = 'normal'; // 'normal' | 'hard'
+  let mapGrid = [];
+  let activePillars = [];
+  let state = {};
+
+  function getStairProgress(gx, gz, wx, wz) {
+    const fx = (wx / CELL) - gx;
+    const fz = (wz / CELL) - gz;
+    if (selectedDifficulty === 'hard') {
+      if (gz === 2 && gx === 26) return Math.max(0, Math.min(1, 1.0 - fz));
+      if (gz >= 6 && gz <= 8 && gx === 2) return Math.max(0, Math.min(1, 1.0 - fx));
+      if (gz === 10 && (gx === 14 || gx === 17)) return Math.max(0, Math.min(1, 1.0 - fz));
+      if (gz === 19 && (gx === 14 || gx === 17)) return Math.max(0, Math.min(1, fz));
+      if (gz >= 17 && gz <= 19 && gx === 3) return Math.max(0, Math.min(1, 1.0 - fx));
+      if (gz >= 15 && gz <= 17 && gx === 29) return Math.max(0, Math.min(1, fx));
+      return 0.5;
+    }
+
+    if (gz === 3 && gx >= 13 && gx <= 18) return Math.max(0, Math.min(1, 1.0 - fz));
+    if (gz === 17 && gx >= 13 && gx <= 18) return Math.max(0, Math.min(1, fz));
+    if (gx === 3 && (gz === 8 || gz === 9)) return Math.max(0, Math.min(1, 1.0 - fx));
+    if (gx === 28 && (gz === 8 || gz === 9)) return Math.max(0, Math.min(1, fx));
+    return 0.5;
+  }
+
+  function getFloorAt(wx, wz) {
+    if (state.floorLevel !== 'lower') return 0;
+    const gx = Math.floor(wx / CELL);
+    const gz = Math.floor(wz / CELL);
+    if (gz < 0 || gz >= mapGrid.length || gx < 0 || gx >= mapGrid[0].length) return 0;
+    const val = mapGrid[gz][gx];
+    if (val === 2) return UPPER_Y;
+    if (val === 3) {
+      const prog = getStairProgress(gx, gz, wx, wz);
+      const stepIdx = Math.floor(prog * 8);
+      return (stepIdx / 8) * UPPER_Y;
+    }
+    return 0;
+  }
+
+  function buildNormalPickupsAndEnemies() {
+    const pickups = [
+      { type: 'hev',     x: 2.8 * CELL,  z: 1.6 * CELL,  active: true, label: 'Костюм H.E.V.', floor: 'upper' },
+      { type: 'crowbar', x: 5.8 * CELL,  z: 1.8 * CELL,  active: true, label: 'Монтировка [1]', floor: 'upper' },
+      { type: 'pistol',  x: 6.2 * CELL,  z: 2.8 * CELL,  active: true, label: 'Пистолет 9mm [2]', floor: 'upper' },
+      { type: 'ammo',    x: 6.8 * CELL,  z: 1.8 * CELL,  active: true, label: 'Патроны 9mm', floor: 'upper' },
+
+      { type: 'keycard_alpha', x: 15.5 * CELL, z: 1.5 * CELL,  active: true, label: 'Ключ-карта АЛЬФА', floor: 'lower' },
+      { type: 'keycard_beta',  x: 1.5 * CELL,  z: 8.8 * CELL,  active: true, label: 'Ключ-карта БЕТА',  floor: 'lower' },
+      { type: 'keycard_gamma', x: 15.5 * CELL, z: 19.2 * CELL, active: true, label: 'Ключ-карта ГАММА', floor: 'lower' },
+
+      // Больше оружия и патронов на нормальном режиме
+      { type: 'shotgun', x: 3.2 * CELL,  z: 5.5 * CELL,  active: true, label: 'Дробовик [3]', floor: 'lower' },
+      { type: 'shotgun', x: 18.5 * CELL, z: 14.5 * CELL, active: true, label: 'Дробовик [3]', floor: 'lower' },
+      { type: 'smg',     x: 23.5 * CELL, z: 2.2 * CELL,  active: true, label: 'Автомат MP5 [4]', floor: 'lower' },
+      { type: 'smg',     x: 13.5 * CELL, z: 21.5 * CELL, active: true, label: 'Автомат MP5 [4]', floor: 'lower' },
+      { type: 'tau',     x: 29.8 * CELL, z: 8.8 * CELL,  active: true, label: 'ТАУ-ПУШКА [6]', floor: 'lower' },
+      { type: 'magnum',  x: 2.5 * CELL,  z: 18.5 * CELL, active: true, label: 'Револьвер .357 [5]', floor: 'lower' },
+      { type: 'magnum',  x: 26.5 * CELL, z: 14.5 * CELL, active: true, label: 'Револьвер .357 [5]', floor: 'lower' },
+
+      { type: 'medkit',  x: 11.5 * CELL, z: 5.5 * CELL,  active: true, label: 'Аптечка +40', floor: 'lower' },
+      { type: 'battery', x: 19.5 * CELL, z: 5.5 * CELL,  active: true, label: 'Батарея +45', floor: 'lower' },
+      { type: 'ammo',    x: 8.5 * CELL,  z: 14.5 * CELL, active: true, label: 'Патроны', floor: 'lower' },
+      { type: 'ammo',    x: 12.5 * CELL, z: 11.5 * CELL, active: true, label: 'Боеприпасы', floor: 'lower' },
+      { type: 'ammo',    x: 21.5 * CELL, z: 11.5 * CELL, active: true, label: 'Патроны', floor: 'lower' },
+      { type: 'medkit',  x: 24.5 * CELL, z: 14.5 * CELL, active: true, label: 'Аптечка +40', floor: 'lower' },
+      { type: 'battery', x: 15.5 * CELL, z: 14.5 * CELL, active: true, label: 'Батарея +45', floor: 'lower' },
+      { type: 'ammo',    x: 27.5 * CELL, z: 21.5 * CELL, active: true, label: 'Тяжёлый боезапас', floor: 'lower' },
+      { type: 'ammo',    x: 17.5 * CELL, z: 21.5 * CELL, active: true, label: 'Патроны', floor: 'lower' },
+      { type: 'medkit',  x: 6.5 * CELL,  z: 21.5 * CELL, active: true, label: 'Аптечка +40', floor: 'lower' },
+      { type: 'battery', x: 28.5 * CELL, z: 18.5 * CELL, active: true, label: 'Батарея +45', floor: 'lower' }
+    ];
+
+    const zombies = [
+      { x: 8.5 * CELL,  z: 2.2 * CELL,  hp: 1000, maxHp: 1000, speed: 1.65, dmgMult: 1.0, state: 'idle', walkPhase: 0.2, atkAnim: 0, cryTimer: 1.2, hitFlash: 0, atkCooldown: 0, kind: 'normal' },
+      { x: 15.5 * CELL, z: 1.8 * CELL,  hp: 600,  maxHp: 600,  speed: 3.70, dmgMult: 1.0, state: 'idle', walkPhase: 0.9, atkAnim: 0, cryTimer: 1.1, hitFlash: 0, atkCooldown: 0, kind: 'runner' },
+      { x: 22.5 * CELL, z: 2.5 * CELL,  hp: 350,  maxHp: 350,  speed: 2.40, dmgMult: 1.0, state: 'idle', walkPhase: 0.7, atkAnim: 0, cryTimer: 2.4, hitFlash: 0, atkCooldown: 0.9, kind: 'soldier' },
+      { x: 28.0 * CELL, z: 2.5 * CELL,  hp: 1000, maxHp: 1000, speed: 1.60, dmgMult: 1.0, state: 'idle', walkPhase: 1.3, atkAnim: 0, cryTimer: 1.5, hitFlash: 0, atkCooldown: 0, kind: 'normal' },
+      { x: 2.0 * CELL,  z: 8.8 * CELL,  hp: 1500, maxHp: 1500, speed: 1.35, dmgMult: 1.0, state: 'idle', walkPhase: 0.6, atkAnim: 0, cryTimer: 1.4, hitFlash: 0, atkCooldown: 0, kind: 'brute' },
+      { x: 29.5 * CELL, z: 8.8 * CELL,  hp: 350,  maxHp: 350,  speed: 2.45, dmgMult: 1.0, state: 'idle', walkPhase: 1.1, atkAnim: 0, cryTimer: 2.2, hitFlash: 0, atkCooldown: 0.85, kind: 'soldier' },
+      { x: 7.5 * CELL,  z: 6.2 * CELL,  hp: 600,  maxHp: 600,  speed: 3.80, dmgMult: 1.0, state: 'idle', walkPhase: 1.1, atkAnim: 0, cryTimer: 1.2, hitFlash: 0, atkCooldown: 0, kind: 'runner' },
+      { x: 14.5 * CELL, z: 6.2 * CELL,  hp: 1000, maxHp: 1000, speed: 1.65, dmgMult: 1.0, state: 'idle', walkPhase: 0.5, atkAnim: 0, cryTimer: 1.6, hitFlash: 0, atkCooldown: 0, kind: 'normal' },
+      { x: 20.5 * CELL, z: 6.2 * CELL,  hp: 350,  maxHp: 350,  speed: 2.45, dmgMult: 1.0, state: 'idle', walkPhase: 2.3, atkAnim: 0, cryTimer: 1.9, hitFlash: 0, atkCooldown: 0.9, kind: 'soldier' },
+      { x: 11.0 * CELL, z: 9.2 * CELL,  hp: 1000, maxHp: 1000, speed: 1.70, dmgMult: 1.0, state: 'idle', walkPhase: 1.7, atkAnim: 0, cryTimer: 1.3, hitFlash: 0, atkCooldown: 0, kind: 'normal' },
+      { x: 19.0 * CELL, z: 9.2 * CELL,  hp: 600,  maxHp: 600,  speed: 3.85, dmgMult: 1.0, state: 'idle', walkPhase: 0.8, atkAnim: 0, cryTimer: 1.1, hitFlash: 0, atkCooldown: 0, kind: 'runner' },
+      { x: 4.5 * CELL,  z: 13.5 * CELL, hp: 1000, maxHp: 1000, speed: 1.60, dmgMult: 1.0, state: 'idle', walkPhase: 1.4, atkAnim: 0, cryTimer: 1.5, hitFlash: 0, atkCooldown: 0, kind: 'normal' },
+      { x: 10.5 * CELL, z: 14.5 * CELL, hp: 1500, maxHp: 1500, speed: 1.35, dmgMult: 1.0, state: 'idle', walkPhase: 0.4, atkAnim: 0, cryTimer: 1.2, hitFlash: 0, atkCooldown: 0, kind: 'brute' },
+      { x: 15.5 * CELL, z: 13.5 * CELL, hp: 600,  maxHp: 600,  speed: 3.90, dmgMult: 1.0, state: 'idle', walkPhase: 0.9, atkAnim: 0, cryTimer: 1.0, hitFlash: 0, atkCooldown: 0, kind: 'runner' },
+      { x: 21.5 * CELL, z: 14.5 * CELL, hp: 350,  maxHp: 350,  speed: 2.50, dmgMult: 1.0, state: 'idle', walkPhase: 2.1, atkAnim: 0, cryTimer: 2.7, hitFlash: 0, atkCooldown: 0.85, kind: 'soldier' },
+      { x: 27.5 * CELL, z: 14.5 * CELL, hp: 1000, maxHp: 1000, speed: 1.65, dmgMult: 1.0, state: 'idle', walkPhase: 1.2, atkAnim: 0, cryTimer: 1.4, hitFlash: 0, atkCooldown: 0, kind: 'normal' },
+      { x: 15.5 * CELL, z: 18.8 * CELL, hp: 600,  maxHp: 600,  speed: 3.85, dmgMult: 1.0, state: 'idle', walkPhase: 1.5, atkAnim: 0, cryTimer: 1.1, hitFlash: 0, atkCooldown: 0, kind: 'runner' },
+      { x: 5.5 * CELL,  z: 21.5 * CELL, hp: 1000, maxHp: 1000, speed: 1.65, dmgMult: 1.0, state: 'idle', walkPhase: 0.8, atkAnim: 0, cryTimer: 1.5, hitFlash: 0, atkCooldown: 0, kind: 'normal' },
+      { x: 11.5 * CELL, z: 21.5 * CELL, hp: 350,  maxHp: 350,  speed: 2.50, dmgMult: 1.0, state: 'idle', walkPhase: 1.9, atkAnim: 0, cryTimer: 2.1, hitFlash: 0, atkCooldown: 0.8, kind: 'soldier' },
+      { x: 22.5 * CELL, z: 21.5 * CELL, hp: 1500, maxHp: 1500, speed: 1.40, dmgMult: 1.0, state: 'idle', walkPhase: 0.3, atkAnim: 0, cryTimer: 1.2, hitFlash: 0, atkCooldown: 0, kind: 'brute' },
+      { x: 27.5 * CELL, z: 21.5 * CELL, hp: 350,  maxHp: 350,  speed: 2.55, dmgMult: 1.0, state: 'idle', walkPhase: 2.5, atkAnim: 0, cryTimer: 1.9, hitFlash: 0, atkCooldown: 0.8, kind: 'soldier' }
+    ];
+    return { pickups, zombies };
+  }
+
+  function buildHardPickupsAndEnemies() {
+    // На сложном режиме меньше оружия на карте, но зомби намного больше, они крепче и бьют больнее
+    const pickups = [
+      { type: 'hev',     x: 2.8 * CELL,  z: 1.6 * CELL,  active: true, label: 'Костюм H.E.V.', floor: 'upper' },
+      { type: 'crowbar', x: 5.8 * CELL,  z: 1.8 * CELL,  active: true, label: 'Монтировка [1]', floor: 'upper' },
+      { type: 'pistol',  x: 6.2 * CELL,  z: 2.8 * CELL,  active: true, label: 'Пистолет 9mm [2]', floor: 'upper' },
+
+      { type: 'keycard_alpha', x: 28.5 * CELL, z: 2.0 * CELL,  active: true, label: 'Ключ-карта АЛЬФА', floor: 'lower' },
+      { type: 'keycard_beta',  x: 15.5 * CELL, z: 8.0 * CELL,  active: true, label: 'Ключ-карта БЕТА',  floor: 'lower' },
+      { type: 'keycard_gamma', x: 28.0 * CELL, z: 16.5 * CELL, active: true, label: 'Ключ-карта ГАММА', floor: 'lower' },
+
+      // Только 2 дополнительных ствола на всей карте + пара припасов
+      { type: 'shotgun', x: 8.5 * CELL,  z: 5.5 * CELL,  active: true, label: 'Дробовик [3]', floor: 'lower' },
+      { type: 'smg',     x: 15.5 * CELL, z: 18.0 * CELL, active: true, label: 'Автомат MP5 [4]', floor: 'lower' },
+      { type: 'medkit',  x: 13.5 * CELL, z: 4.5 * CELL,  active: true, label: 'Аптечка +40', floor: 'lower' },
+      { type: 'battery', x: 18.5 * CELL, z: 4.5 * CELL,  active: true, label: 'Батарея +45', floor: 'lower' },
+      { type: 'ammo',    x: 12.5 * CELL, z: 13.5 * CELL, active: true, label: 'Патроны', floor: 'lower' },
+      { type: 'medkit',  x: 21.5 * CELL, z: 21.5 * CELL, active: true, label: 'Аптечка +40', floor: 'lower' }
+    ];
+
+    const coords = [
+      [5.5, 1.8], [8.5, 1.8], [12.5, 1.8], [16.5, 1.8], [22.5, 1.8], [28.0, 2.2],
+      [2.0, 7.2], [6.5, 4.5], [11.5, 5.5], [15.5, 5.5], [19.5, 5.5], [24.5, 5.5],
+      [4.5, 9.5], [9.5, 9.5], [15.5, 8.2], [22.5, 9.5], [28.5, 9.5],
+      [2.0, 12.5], [6.5, 12.5], [11.5, 12.5], [15.5, 12.5], [19.5, 12.5], [24.5, 12.5], [29.0, 12.5],
+      [5.5, 15.5], [12.5, 15.5], [18.5, 15.5], [27.5, 16.5],
+      [2.0, 18.2], [7.5, 18.5], [12.5, 18.5], [15.5, 18.2], [19.5, 18.5], [24.5, 18.5],
+      [4.5, 21.5], [9.5, 21.5], [14.5, 21.5], [18.5, 21.5], [22.5, 21.5], [27.5, 21.5]
+    ];
+
+    const zombies = coords.map(([cx, cz], idx) => {
+      const mod = idx % 4;
+      if (mod === 0) {
+        return { x: cx * CELL, z: cz * CELL, hp: 1800, maxHp: 1800, speed: 1.85, dmgMult: 1.65, state: 'idle', walkPhase: idx * 0.4, atkAnim: 0, cryTimer: 1.2, hitFlash: 0, atkCooldown: 0, kind: 'normal' };
+      } else if (mod === 1) {
+        return { x: cx * CELL, z: cz * CELL, hp: 1100, maxHp: 1100, speed: 4.25, dmgMult: 1.55, state: 'idle', walkPhase: idx * 0.5, atkAnim: 0, cryTimer: 1.0, hitFlash: 0, atkCooldown: 0, kind: 'runner' };
+      } else if (mod === 2) {
+        return { x: cx * CELL, z: cz * CELL, hp: 2600, maxHp: 2600, speed: 1.55, dmgMult: 1.75, state: 'idle', walkPhase: idx * 0.3, atkAnim: 0, cryTimer: 1.3, hitFlash: 0, atkCooldown: 0, kind: 'brute' };
+      } else {
+        return { x: cx * CELL, z: cz * CELL, hp: 620,  maxHp: 620,  speed: 2.75, dmgMult: 1.60, state: 'idle', walkPhase: idx * 0.6, atkAnim: 0, cryTimer: 2.0, hitFlash: 0, atkCooldown: 0.75, kind: 'soldier' };
+      }
+    });
+
+    return { pickups, zombies };
+  }
+
+  function resetGameWorld() {
+    mapGrid = ARRIVAL_MAP.map(row => [...row]);
+    activePillars = selectedDifficulty === 'hard' ? HARD_PILLARS : NORMAL_PILLARS;
+    const bundle = selectedDifficulty === 'hard' ? buildHardPickupsAndEnemies() : buildNormalPickupsAndEnemies();
+
+    state = {
+      running: true,
+      gameOver: false,
+      victory: false,
+      difficulty: selectedDifficulty,
+      floorLevel: 'upper',
+      cutsceneFlags: {
+        descended: false,
+        tauFound: false,
+        allCardsFound: false
+      },
+      player: {
+        x: 1.8 * CELL, y: 0, vy: 0, z: 2.0 * CELL,
+        onGround: true,
+        yaw: -Math.PI / 2, pitch: 0,
+        hp: 100, suit: 0, stamina: 100,
+        hasSuit: false,
+        flashlightOn: false,
+        crouching: false,
+        crouchFactor: 0,
+        wasSprinting: false,
+        keycards: { alpha: false, beta: false, gamma: false },
+        weapons: [false, false, false, false, false, false],
+        currentWeapon: -1,
+        mag:     [0, 0, 0, 0, 0, 0],
+        reserve: [0, 0, 0, 0, 0, 0],
+        bobTime: 0,
+        attackAnim: 0,
+        reloadAnim: 0,
+        fireCooldown: 0,
+        muzzleFlash: 0,
+        tauBeamTimer: 0,
+        recoilPitch: 0,
+        currentSpread: 0.02,
+        footstepTimer: 0,
+        stepCount: 0
+      },
+      pickups: bundle.pickups,
+      doors: [
+        { gx: 4,  gz: 2,  open: false, openAmt: 0, reqSuit: true,  name: 'ДВЕРЬ ОРУЖЕЙНОЙ', floor: 'upper' },
+        { gx: 7,  gz: 4,  open: false, openAmt: 0, isLiftDown: true, name: 'ЛИФТ НА ПОДЗЕМНУЮ СТОЯНКУ', floor: 'upper' },
+        { gx: 30, gz: 22, open: false, openAmt: 0, isElevator: true, name: 'ВЫХОДНОЙ ШЛЮЗ СЕКТОРА', floor: 'lower' }
+      ],
+      zombies: bundle.zombies,
+      crates: [
+        { x: 2.5 * CELL,  z: 5.5 * CELL,  s: 1.0,  floor: 'lower' },
+        { x: 11.5 * CELL, z: 3.5 * CELL,  s: 1.1,  floor: 'lower' },
+        { x: 20.5 * CELL, z: 3.5 * CELL,  s: 1.05, floor: 'lower' },
+        { x: 7.5 * CELL,  z: 14.2 * CELL, s: 1.15, floor: 'lower' },
+        { x: 23.5 * CELL, z: 14.2 * CELL, s: 1.1,  floor: 'lower' },
+        { x: 10.5 * CELL, z: 21.2 * CELL, s: 1.1,  floor: 'lower' },
+        { x: 25.5 * CELL, z: 21.2 * CELL, s: 1.15, floor: 'lower' }
+      ],
+      tracers: [],
+      damagePopups: [],
+      pickupLabelEls: [],
+      radioTimer: 7.5,
+      radioIdx: 0,
+      subtitleTimer: 0
+    };
+
+    const labelContainer = document.getElementById('pickupLabels');
+    labelContainer.innerHTML = '';
+    for (let i = 0; i < state.pickups.length; i++) {
+      const el = document.createElement('div');
+      el.className = 'pickup-tag';
+      el.style.display = 'none';
+      labelContainer.appendChild(el);
+      state.pickupLabelEls.push(el);
+    }
+    document.getElementById('damageNumbersLayer').innerHTML = '';
+    updateHUD();
+  }
+
+  // ==========================================================================
+  // 5. CUTSCENE SYSTEM & PIXEL PORTRAITS
+  // ==========================================================================
+  let cutsceneStep = 0;
+  let cutsceneReturnToMenu = false;
+  let activeCutsceneLines = GMAN_CUTSCENE_LINES;
+  let activeCutsceneSpeakerType = 'gman';
+  let onCutsceneFinishCallback = null;
+
+  function drawPixelPortrait(tick = 0, speakerType = 'gman') {
+    const gctx = document.getElementById('gmanPixelCanvas').getContext('2d');
+    gctx.clearRect(0, 0, 32, 32);
+    gctx.fillStyle = speakerType === 'kaizer' ? '#18140e' : '#121820';
+    gctx.fillRect(0, 0, 32, 32);
+
+    const px = (x, y, w, h, col) => {
+      gctx.fillStyle = col;
+      gctx.fillRect(x, y, w, h);
+    };
+
+    const blink = Math.floor(tick / 20) % 14 === 0;
+    const talk = Math.floor(tick / 5) % 2 === 0;
+
+    if (speakerType === 'kaizer') {
+      px(8, 19, 16, 13, '#d97706');
+      px(11, 19, 10, 13, '#272c33');
+      px(9, 5, 14, 14, '#e89b25');
+      px(10, 6, 12, 12, '#323842');
+      px(11, 10, 10, 4, '#143322');
+      if (!blink) {
+        px(12, 11, 3, 2, '#4ade80');
+        px(17, 11, 3, 2, '#4ade80');
+      } else {
+        px(12, 12, 3, 1, '#22c55e');
+        px(17, 12, 3, 1, '#22c55e');
+      }
+      px(12, 15, 8, 2, talk ? '#fbbf24' : '#9ca3af');
+    } else {
+      px(10, 4, 12, 3, '#6e5239');
+      px(9, 7, 2, 4, '#59402b');
+      px(11, 7, 10, 8, '#dfb9a4');
+      px(13, 15, 6, 3, '#cfa690');
+      if (!blink) {
+        px(12, 10, 3, 2, '#eef7f8');
+        px(17, 10, 3, 2, '#eef7f8');
+        px(13, 10, 1, 2, '#287a78');
+        px(18, 10, 1, 2, '#287a78');
+      } else {
+        px(12, 11, 3, 1, '#5e3f2d');
+        px(17, 11, 3, 1, '#5e3f2d');
+      }
+      px(14, 13, 4, 1, talk ? '#8f473c' : '#6e352c');
+      px(8, 18, 16, 14, '#2c3640');
+      px(14, 18, 4, 14, '#dcd6ca');
+      px(15, 19, 2, 11, '#2b5e63');
+    }
+  }
+
+  function openCutscene(fromMenu = false, customLines = null, onDone = null) {
+    cutsceneStep = 0;
+    cutsceneReturnToMenu = fromMenu;
+    activeCutsceneLines = (Array.isArray(customLines) && customLines.length > 0)
+      ? customLines
+      : GMAN_CUTSCENE_LINES;
+    onCutsceneFinishCallback = typeof onDone === 'function' ? onDone : null;
+
+    if (document.pointerLockElement) document.exitPointerLock();
+    input.mouseDown = false;
+    document.getElementById('cutsceneModal').style.display = 'flex';
+    renderCutsceneLine();
+    sound.playSoldierRadioBeep(6, false);
+  }
+
+  function renderCutsceneLine() {
+    const line = activeCutsceneLines[cutsceneStep];
+    activeCutsceneSpeakerType = line.speakerType || 'gman';
+    document.getElementById('cutsceneSpeaker').textContent = line.speaker;
+    document.getElementById('cutsceneText').textContent = line.text;
+    document.getElementById('btnNextCutscene').textContent =
+      cutsceneStep + 1 < activeCutsceneLines.length ? 'ДАЛЕЕ →' : 'ПРОДОЛЖИТЬ';
+  }
+
+  function closeCutscene() {
+    document.getElementById('cutsceneModal').style.display = 'none';
+    const cb = onCutsceneFinishCallback;
+    onCutsceneFinishCallback = null;
+    if (typeof cb === 'function') cb();
+    if (cutsceneReturnToMenu) {
+      document.getElementById('startModal').style.display = 'flex';
+    } else if (state.running && canvas.requestPointerLock) {
+      canvas.requestPointerLock();
+    }
+  }
+
+  // ==========================================================================
+  // 6. INPUT & GAMEPLAY LOGIC (FULL 3D AIMING UP/DOWN + INFINITE SPRINT)
+  // ==========================================================================
+  const input = { keys: {}, mouseDown: false };
+
+  window.addEventListener('keydown', (e) => {
+    input.keys[e.code] = true;
+    if (!state.running) return;
+    if (e.code === 'KeyE') triggerInteract();
+    if (e.code === 'KeyF') toggleFlashlight();
+    if (e.code === 'KeyR') triggerReload();
+    if (e.code === 'KeyM') sound.toggleMute();
+    if (e.code === 'Digit1' && state.player.weapons[0]) selectWeapon(0);
+    if (e.code === 'Digit2' && state.player.weapons[1]) selectWeapon(1);
+    if (e.code === 'Digit3' && state.player.weapons[2]) selectWeapon(2);
+    if (e.code === 'Digit4' && state.player.weapons[3]) selectWeapon(3);
+    if (e.code === 'Digit5' && state.player.weapons[4]) selectWeapon(4);
+    if (e.code === 'Digit6' && state.player.weapons[5]) selectWeapon(5);
+  });
+
+  window.addEventListener('keyup', (e) => { input.keys[e.code] = false; });
+
+  canvas.addEventListener('mousedown', (e) => {
+    if (!state.running) return;
+    sound.init();
+    if (document.pointerLockElement !== canvas) {
+      canvas.requestPointerLock();
+    } else if (e.button === 0) {
+      input.mouseDown = true;
+      triggerFire();
+    }
+  });
+
+  window.addEventListener('mouseup', (e) => {
+    if (e.button === 0) input.mouseDown = false;
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!state.running) return;
+    if (document.pointerLockElement === canvas) {
+      state.player.yaw -= e.movementX * 0.0022;
+      state.player.pitch = Math.max(-1.35, Math.min(1.35, state.player.pitch - e.movementY * 0.0022));
+    }
+  });
+
+  window.addEventListener('wheel', (e) => {
+    if (!state.running) return;
+    const dir = e.deltaY > 0 ? 1 : -1;
+    const p = state.player;
+    for (let i = 1; i <= 6; i++) {
+      const next = (p.currentWeapon + dir * i + 6) % 6;
+      if (p.weapons[next]) { selectWeapon(next); break; }
+    }
+  });
+
+  document.addEventListener('pointerlockchange', () => {
+    const hint = document.getElementById('pointerHint');
+    hint.style.display = (state.running && document.pointerLockElement !== canvas) ? 'block' : 'none';
+  });
+
+  function showSubtitle(text, duration = 4.2, isSoldier = false) {
+    const el = document.getElementById('radioSubtitle');
+    el.textContent = text;
+    el.classList.toggle('soldier-radio', isSoldier);
+    el.style.opacity = '1';
+    state.subtitleTimer = duration;
+  }
+
+  function flashPickup() {
+    const el = document.getElementById('pickupFlash');
+    el.style.opacity = '1';
+    setTimeout(() => { el.style.opacity = '0'; }, 140);
+  }
+
+  function spawnDamageNumber(wx, wy, wz, amount, isCrit = false) {
+    state.damagePopups.push({
+      wx, wy, wz,
+      text: `-${Math.round(amount)}`,
+      color: isCrit ? '#fde047' : '#ff6b4a',
+      life: 0.78,
+      maxLife: 0.78
+    });
+  }
+
+  function toggleFlashlight() {
+    state.player.flashlightOn = !state.player.flashlightOn;
+    sound.playFlashlightClick();
+    updateHUD();
+  }
+
+  function selectWeapon(idx) {
+    if (!state.player.weapons[idx]) return;
+    if (state.player.currentWeapon !== idx) {
+      state.player.currentWeapon = idx;
+      state.player.reloadAnim = 0;
+      sound.playWeaponSwitch(idx);
+    }
+    updateHUD();
+  }
+
+  function triggerReload() {
+    const p = state.player;
+    const w = p.currentWeapon;
+    if (w <= 0 || p.reloadAnim > 0) return;
+    const spec = WEAPON_SPECS[w];
+    const needed = spec.magSize - p.mag[w];
+    if (needed <= 0 || p.reserve[w] <= 0) return;
+
+    const load = Math.min(needed, p.reserve[w]);
+    p.mag[w] += load;
+    p.reserve[w] -= load;
+    p.reloadAnim = 1.0;
+    sound.playWeaponSwitch(w);
+    showSubtitle(`ПЕРЕЗАРЯДКА: ${spec.name}...`, 1.4);
+    updateHUD();
+  }
+
+  function getCollectedKeycardsCount() {
+    const kc = state.player.keycards;
+    return (kc.alpha ? 1 : 0) + (kc.beta ? 1 : 0) + (kc.gamma ? 1 : 0);
+  }
+
+  function triggerInteract() {
+    if (!state.running || state.gameOver || state.victory) return;
+    const p = state.player;
+
+    for (const item of state.pickups) {
+      if (!item.active || item.floor !== state.floorLevel) continue;
+      if (Math.hypot(item.x - p.x, item.z - p.z) < 2.35) {
+        collectPickup(item);
+        return;
+      }
+    }
+
+    for (const door of state.doors) {
+      if (door.floor !== state.floorLevel) continue;
+      const dx = (door.gx + 0.5) * CELL - p.x;
+      const dz = (door.gz + 0.5) * CELL - p.z;
+      if (Math.hypot(dx, dz) < 2.75) {
+        if (door.reqSuit && !p.hasSuit) {
+          sound.playBlip(210, 0.2, 'sawtooth');
+          showSubtitle('ДОСТУП ЗАПРЕЩЁН: Сначала наденьте костюм H.E.V.!');
+          return;
+        }
+        if (door.isLiftDown) {
+          sound.playDoor(true);
+          descendToLowerFloor();
+          return;
+        }
+        if (door.isElevator) {
+          const cardsCount = getCollectedKeycardsCount();
+          if (cardsCount < 3) {
+            sound.playBlip(210, 0.2, 'sawtooth');
+            showSubtitle(`ШЛЮЗ ЗАБЛОКИРОВАН: Соберите все 3 ключ-карты доступа (${cardsCount}/3)!`);
+            return;
+          }
+          const aliveZombies = state.zombies.filter(z => z.hp > 0).length;
+          if (aliveZombies > 0) {
+            sound.playBlip(210, 0.2, 'sawtooth');
+            showSubtitle(`КАРАНТИН: Уничтожьте оставшихся врагов на стоянке (${aliveZombies})!`);
+            return;
+          }
+          sound.playDoor(true);
+          endGame(true);
+          return;
+        }
+        if (!door.open) {
+          door.open = true;
+          sound.playDoor(false);
+          showSubtitle(`ОТКРЫТО: ${door.name}`);
+          updateObjectiveText();
+        }
+        return;
+      }
+    }
+  }
+
+  function descendToLowerFloor() {
+    state.floorLevel = 'lower';
+    mapGrid = (selectedDifficulty === 'hard' ? HARD_PARKING_MAP : NORMAL_PARKING_MAP).map(row => [...row]);
+    const p = state.player;
+    p.x = 2.0 * CELL;
+    p.z = 2.0 * CELL;
+    p.y = 0;
+    p.vy = 0;
+    p.onGround = true;
+    p.yaw = -Math.PI * 0.75;
+    updateObjectiveText();
+    updateHUD();
+
+    if (!state.cutsceneFlags.descended) {
+      state.cutsceneFlags.descended = true;
+      openCutscene(false, INGAME_CUTSCENES.descended, () => {
+        showSubtitle(
+          selectedDifficulty === 'hard'
+            ? 'СЛОЖНЫЙ РЕЖИМ: Осторожно, врагов очень много и они крепче!'
+            : 'Вы спустились на подземную стоянку. Соберите 3 ключ-карты доступа.'
+        );
+      });
+    } else {
+      showSubtitle('Вы спустились на подземную стоянку.');
+    }
+  }
+
+  function collectPickup(item) {
+    const p = state.player;
+    item.active = false;
+    flashPickup();
+
+    if (item.type === 'hev') {
+      p.hasSuit = true;
+      p.suit = 85;
+      p.flashlightOn = true;
+      sound.playHEV(3);
+      showSubtitle('КОСТЮМ H.E.V. АКТИВИРОВАН: Защита и фонарик [F] включены.');
+    } else if (item.type === 'keycard_alpha') {
+      p.keycards.alpha = true;
+      sound.playPowerUp();
+      showSubtitle('ПОЛУЧЕНА КЛЮЧ-КАРТА АЛЬФА (1/3)!');
+    } else if (item.type === 'keycard_beta') {
+      p.keycards.beta = true;
+      sound.playPowerUp();
+      showSubtitle('ПОЛУЧЕНА КЛЮЧ-КАРТА БЕТА (2/3)!');
+    } else if (item.type === 'keycard_gamma') {
+      p.keycards.gamma = true;
+      sound.playPowerUp();
+      showSubtitle('ПОЛУЧЕНА КЛЮЧ-КАРТА ГАММА (3/3)!');
+    } else if (item.type === 'crowbar') {
+      p.weapons[0] = true;
+      if (p.currentWeapon === -1) selectWeapon(0);
+      else sound.playBlip(920, 0.1);
+      showSubtitle('ПОЛУЧЕНА МОНТИРОВКА [1].');
+    } else if (item.type === 'pistol') {
+      p.weapons[1] = true; p.mag[1] = 18; p.reserve[1] += 60;
+      selectWeapon(1);
+      showSubtitle('ПОЛУЧЕН ПИСТОЛЕТ 9MM [2].');
+    } else if (item.type === 'shotgun') {
+      p.weapons[2] = true; p.mag[2] = 8; p.reserve[2] += 28;
+      selectWeapon(2);
+      showSubtitle('ПОЛУЧЕН ДРОБОВИК [3].');
+    } else if (item.type === 'smg') {
+      p.weapons[3] = true; p.mag[3] = 32; p.reserve[3] += 110;
+      selectWeapon(3);
+      showSubtitle('ПОЛУЧЕН АВТОМАТ MP5 [4].');
+    } else if (item.type === 'magnum') {
+      p.weapons[4] = true; p.mag[4] = 6; p.reserve[4] += 24;
+      selectWeapon(4);
+      showSubtitle('ПОЛУЧЕН РЕВОЛЬВЕР .357 [5].');
+    } else if (item.type === 'tau') {
+      p.weapons[5] = true; p.mag[5] = 50; p.reserve[5] += 120;
+      selectWeapon(5);
+      if (!state.cutsceneFlags.tauFound) {
+        state.cutsceneFlags.tauFound = true;
+        openCutscene(false, INGAME_CUTSCENES.tauFound, () => {
+          showSubtitle('ТАУ-ПУШКА ГОТОВА [6]: Белый и жёлтый луч пробивает любую цель.');
+        });
+      } else {
+        showSubtitle('ПОПОЛНЕН ЗАРЯД ТАУ-ПУШКИ [6].');
+      }
+    } else if (item.type === 'medkit') {
+      p.hp = Math.min(100, p.hp + 40);
+      sound.playHEV(2);
+      showSubtitle('АПТЕЧКА: Здоровье восстановлено (+40 HP).');
+    } else if (item.type === 'ammo') {
+      p.reserve[1] += 45; p.reserve[2] += 20; p.reserve[3] += 80; p.reserve[4] += 16; p.reserve[5] += 50;
+      sound.playBlip(980, 0.09);
+      showSubtitle('БОЕЗАПАС ПОПОЛНЕН ДЛЯ ВСЕГО ОРУЖИЯ.');
+    } else if (item.type === 'battery') {
+      p.suit = Math.min(100, p.suit + 45);
+      sound.playHEV(2);
+      showSubtitle('ЭНЕРГИЯ КОСТЮМА: Заряд восстановлен (+45%).');
+    }
+
+    if (
+      (item.type === 'keycard_alpha' || item.type === 'keycard_beta' || item.type === 'keycard_gamma') &&
+      getCollectedKeycardsCount() === 3 &&
+      !state.cutsceneFlags.allCardsFound
+    ) {
+      state.cutsceneFlags.allCardsFound = true;
+      openCutscene(false, INGAME_CUTSCENES.allCardsFound);
+    }
+
+    updateObjectiveText();
+    updateHUD();
+  }
+
+  // Полный 3D-луч с учётом наклона камеры вверх/вниз (pitch) и высоты цели
+  function triggerFire() {
+    if (!state.running || state.gameOver || state.victory) return;
+    const p = state.player;
+    const w = p.currentWeapon;
+    if (w === -1 || p.fireCooldown > 0 || p.reloadAnim > 0) return;
+
+    const spec = WEAPON_SPECS[w];
+    if (w > 0 && p.mag[w] <= 0) {
+      if (p.reserve[w] > 0) triggerReload();
+      else {
+        sound.playBlip(250, 0.05, 'square');
+        showSubtitle('НЕТ ПАТРОНОВ! Смените оружие [1-6].', 1.8);
+      }
+      return;
+    }
+
+    p.fireCooldown = spec.rate;
+    p.attackAnim = 1.0;
+
+    if (w > 0) {
+      p.mag[w]--;
+      p.muzzleFlash = 1.0;
+      if (w === 5) p.tauBeamTimer = 1.0;
+      p.recoilPitch += (w === 2 || w === 4) ? 0.045 : (w === 5 ? 0.025 : 0.015);
+      const sndMap = { 1: 'pistol', 2: 'shotgun', 3: 'smg', 4: 'magnum', 5: 'tau' };
+      sound.playGunshot(sndMap[w]);
+    }
+
+    const crouchSpreadMult = p.crouching ? 0.65 : 1.0;
+    const effectiveSpread = p.currentSpread * crouchSpreadMult;
+    p.currentSpread = Math.min(0.22, p.currentSpread + (w === 2 ? 0.038 : 0.022));
+
+    const effPitch = Math.max(-1.35, Math.min(1.35, p.pitch + p.recoilPitch));
+    const eyeY = p.y + (1.70 - p.crouchFactor * 0.68);
+    const baseDirX = -Math.sin(p.yaw) * Math.cos(effPitch);
+    const baseDirY = Math.sin(effPitch);
+    const baseDirZ = -Math.cos(p.yaw) * Math.cos(effPitch);
+
+    let anyHit = false;
+
+    for (let pel = 0; pel < spec.pellets; pel++) {
+      const yawOff = (Math.random() - 0.5) * 2.0 * effectiveSpread;
+      const pitchOff = (Math.random() - 0.5) * 2.0 * effectiveSpread;
+      const rayYaw = p.yaw + yawOff;
+      const rayPitch = Math.max(-1.4, Math.min(1.4, effPitch + pitchOff));
+
+      const cosP = Math.cos(rayPitch);
+      const dxDir = -Math.sin(rayYaw) * cosP;
+      const dyDir = Math.sin(rayPitch);
+      const dzDir = -Math.cos(rayYaw) * cosP;
+
+      let closestZ = null;
+      let closestDist = spec.range;
+      let hitYWorld = eyeY + dyDir * spec.range;
+
+      for (const z of state.zombies) {
+        if (z.hp <= 0 || state.floorLevel !== 'lower') continue;
+        const relX = z.x - p.x;
+        const relZ = z.z - p.z;
+        const horizLen = Math.hypot(dxDir, dzDir);
+        if (horizLen < 0.0001) continue;
+
+        const tHoriz = (relX * dxDir + relZ * dzDir) / (horizLen * horizLen);
+        if (tHoriz < 0) continue;
+
+        const dist3D = tHoriz;
+        if (dist3D > closestDist) continue;
+
+        const perpHoriz = Math.abs(relX * dzDir - relZ * dxDir) / horizLen;
+        const hitRadius = z.kind === 'brute' ? 0.65 : 0.52;
+        if (perpHoriz > hitRadius) continue;
+
+        const rayAtZ_Y = eyeY + dyDir * dist3D;
+        const zFloor = getFloorAt(z.x, z.z);
+        const scaleMult = z.kind === 'brute' ? 1.38 : (z.kind === 'runner' ? 0.95 : 1.05);
+        const minBodyY = zFloor - 0.1;
+        const maxBodyY = zFloor + 2.05 * scaleMult;
+
+        if (rayAtZ_Y >= minBodyY && rayAtZ_Y <= maxBodyY && hasLineOfSight(p.x, p.z, z.x, z.z)) {
+          closestDist = dist3D;
+          closestZ = z;
+          hitYWorld = (w === 0) ? Math.max(rayAtZ_Y, zFloor + 1.62 * scaleMult) : rayAtZ_Y;
+        }
+      }
+
+      if (w > 0) {
+        state.tracers.push({
+          x1: p.x + baseDirX * 0.45,
+          y1: eyeY + baseDirY * 0.45 - 0.12,
+          z1: p.z + baseDirZ * 0.45,
+          x2: p.x + dxDir * closestDist,
+          y2: closestZ ? hitYWorld : (eyeY + dyDir * closestDist),
+          z2: p.z + dzDir * closestDist,
+          life: w === 5 ? 0.16 : 0.09,
+          isTau: w === 5
+        });
+      }
+
+      if (closestZ) {
+        const distRatio = Math.min(1.0, closestDist / spec.range);
+        let falloffMult = 1.0 - distRatio * (1.0 - spec.falloff);
+        // Дробовик наносит в несколько раз больше урона вблизи
+        if (w === 2) {
+          if (closestDist <= 3.6) falloffMult = 3.6;
+          else if (closestDist <= 6.5) falloffMult = 2.2;
+        }
+
+        // Проверка попадания в голову для любого оружия (включая монтировку)
+        const zFloor = getFloorAt(closestZ.x, closestZ.z);
+        const scaleMult = closestZ.kind === 'brute' ? 1.38 : (closestZ.kind === 'runner' ? 0.95 : (closestZ.kind === 'soldier' ? 1.08 : 1.0));
+        const headMinY = zFloor + 1.52 * scaleMult;
+        const headMaxY = zFloor + 2.15 * scaleMult;
+        const isHeadshot = (hitYWorld >= headMinY && hitYWorld <= headMaxY);
+        const headMult = isHeadshot ? 2.15 : 1.0;
+
+        const finalDmg = Math.max(6, spec.dmg * falloffMult * headMult);
+
+        closestZ.hp -= finalDmg;
+        closestZ.hitFlash = 1.0;
+        closestZ.state = 'chase';
+        anyHit = true;
+
+        spawnDamageNumber(closestZ.x, zFloor + 2.15 * scaleMult, closestZ.z, finalDmg, isHeadshot || w === 4 || w === 5);
+
+        if (closestZ.hp <= 0) {
+          if (closestZ.kind !== 'soldier') sound.playZombieCry(closestDist, closestZ.kind === 'runner');
+          else sound.playSoldierRadioBeep(closestDist, true, 'unit down');
+          updateObjectiveText();
+        }
+      }
+    }
+
+    if (w === 0) sound.playCrowbar(anyHit);
+
+    if (anyHit) {
+      const hm = document.getElementById('hitmarker');
+      hm.style.opacity = '1';
+      setTimeout(() => { hm.style.opacity = '0'; }, 110);
+    }
+
+    updateHUD();
+  }
+
+  function hasLineOfSight(x1, z1, x2, z2) {
+    const steps = Math.ceil(Math.hypot(x2 - x1, z2 - z1) / 0.45);
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      const wx = x1 + (x2 - x1) * t;
+      const wz = z1 + (z2 - z1) * t;
+      const gx = Math.floor(wx / CELL);
+      const gz = Math.floor(wz / CELL);
+      if (isCellSolid(gx, gz)) return false;
+      if (state.floorLevel === 'lower') {
+        for (const pil of activePillars) {
+          const px = (pil.gx + 0.5) * CELL;
+          const pz = (pil.gz + 0.5) * CELL;
+          if (Math.abs(wx - px) < 0.62 && Math.abs(wz - pz) < 0.62) return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  function isCellSolid(gx, gz) {
+    if (gz < 0 || gz >= mapGrid.length || gx < 0 || gx >= mapGrid[0].length) return true;
+    const val = mapGrid[gz][gx];
+    if (val === 1 || val === 6) return true;
+    if (val === 4 || val === 8 || val === 9) {
+      const door = state.doors.find(d => d.floor === state.floorLevel && d.gx === gx && d.gz === gz);
+      return !(door && door.openAmt > 0.75);
+    }
+    return false;
+  }
+
+  function canMoveTo(nx, nz, radius = 0.42, currentY = 0) {
+    const checks = [
+      [nx - radius, nz - radius], [nx + radius, nz - radius],
+      [nx - radius, nz + radius], [nx + radius, nz + radius]
+    ];
+    for (const [cx, cz] of checks) {
+      const gx = Math.floor(cx / CELL);
+      const gz = Math.floor(cz / CELL);
+      if (isCellSolid(gx, gz)) return false;
+    }
+
+    if (state.floorLevel === 'lower') {
+      const targetFloor = getFloorAt(nx, nz);
+      if (targetFloor - currentY > 0.55) return false;
+
+      for (const pil of activePillars) {
+        const px = (pil.gx + 0.5) * CELL;
+        const pz = (pil.gz + 0.5) * CELL;
+        if (Math.abs(nx - px) < 0.66 + radius && Math.abs(nz - pz) < 0.66 + radius) return false;
+      }
+    }
+
+    for (const c of state.crates) {
+      if (c.floor !== state.floorLevel) continue;
+      if (Math.abs(nx - c.x) < c.s * 0.52 + radius && Math.abs(nz - c.z) < c.s * 0.52 + radius) return false;
+    }
+    return true;
+  }
+
+  function updateObjectiveText() {
+    const el = document.getElementById('objectiveText');
+    const p = state.player;
+    const cards = getCollectedKeycardsCount();
+    const alive = state.zombies.filter(z => z.hp > 0).length;
+
+    if (!p.hasSuit) el.textContent = '1. Наденьте костюм H.E.V. в раздевалке [E]';
+    else if (state.floorLevel === 'upper') el.textContent = '2. Возьмите снаряжение и спуститесь на лифте на паркинг [E]';
+    else if (cards < 3) el.textContent = `3. Поднимайтесь по ступеням на верхние ярусы и соберите ключ-карты (${cards}/3)`;
+    else if (alive > 0) el.textContent = `4. Зачистите подземную стоянку от врагов (осталось ${alive})`;
+    else el.textContent = '5. Сектор чист! Откройте выходной шлюз на юго-востоке [E]';
+  }
+
+  function updateHUD() {
+    const p = state.player;
+    const hpEl = document.getElementById('hpVal');
+    hpEl.textContent = Math.max(0, Math.ceil(p.hp));
+    hpEl.classList.toggle('low', p.hp <= 30);
+
+    document.getElementById('suitVal').textContent = Math.ceil(p.suit);
+    p.stamina = 100;
+    document.getElementById('staminaFill').style.width = '100%';
+
+    const modePill = document.getElementById('pillMode');
+    if (selectedDifficulty === 'hard') {
+      modePill.textContent = '🔥 РЕЖИМ: СЛОЖНЫЙ';
+      modePill.className = 'pill-badge hard-badge';
+    } else {
+      modePill.textContent = '⚔ РЕЖИМ: НОРМ';
+      modePill.className = 'pill-badge active';
+    }
+
+    const w = p.currentWeapon;
+    const ammoEl = document.getElementById('ammoVal');
+    const wLabel = document.getElementById('weaponNameLabel');
+    if (w < 0) {
+      wLabel.textContent = 'БЕЗ ОРУЖИЯ';
+      ammoEl.textContent = '--';
+    } else if (w === 0) {
+      wLabel.textContent = WEAPON_SPECS[0].name;
+      ammoEl.textContent = '∞';
+    } else {
+      wLabel.textContent = WEAPON_SPECS[w].name;
+      ammoEl.textContent = `${p.mag[w]} / ${p.reserve[w]}`;
+    }
+
+    for (let i = 0; i < 6; i++) {
+      const slot = document.getElementById(`slot${i}`);
+      slot.classList.toggle('unlocked', p.weapons[i]);
+      slot.classList.toggle('active', p.currentWeapon === i);
+    }
+
+    const flPill = document.getElementById('pillFlashlight');
+    flPill.textContent = p.flashlightOn ? '🔦 [F] СВЕТ: ВКЛ' : '🔦 [F] СВЕТ: ВЫКЛ';
+    flPill.classList.toggle('active', p.flashlightOn);
+
+    const posePill = document.getElementById('pillPose');
+    posePill.textContent = p.crouching ? '🧎 ПРИСЕД [C]' : '🧍 СТОЙКА [C]';
+    posePill.classList.toggle('active', p.crouching);
+
+    const cards = getCollectedKeycardsCount();
+    const keyPill = document.getElementById('pillKeycards');
+    keyPill.textContent = `💳 КАРТЫ ДОСТУПА: ${cards}/3`;
+    keyPill.classList.toggle('key-on', cards === 3);
+
+    const alive = state.zombies.filter(z => z.hp > 0).length;
+    const enPill = document.getElementById('pillEnemies');
+    enPill.textContent = `☣ ВРАГИ: ${alive}`;
+    enPill.classList.toggle('key-on', alive === 0);
+  }
+
+  function damagePlayer(amount) {
+    const p = state.player;
+    if (p.suit > 0) {
+      const absorbed = Math.min(p.suit, amount * 0.65);
+      p.suit -= absorbed;
+      p.hp -= (amount - absorbed);
+    } else {
+      p.hp -= amount;
+    }
+    const flash = document.getElementById('damageFlash');
+    flash.style.opacity = '1';
+    setTimeout(() => { flash.style.opacity = '0'; }, 160);
+    sound.playBlip(135, 0.14, 'sawtooth', 0.3);
+    updateHUD();
+    if (p.hp <= 0) endGame(false);
+  }
+
+  function endGame(isVictory) {
+    state.running = false;
+    state.victory = isVictory;
+    state.gameOver = !isVictory;
+    if (document.pointerLockElement) document.exitPointerLock();
+
+    document.getElementById('hud').style.display = 'none';
+    document.getElementById('pointerHint').style.display = 'none';
+    const modal = document.getElementById('endModal');
+    modal.style.display = 'flex';
+
+    if (isVictory) {
+      sound.playHEV(4);
+      document.getElementById('endBadge').textContent = 'λ ОПЕРАЦИЯ ВЫПОЛНЕНА';
+      document.getElementById('endTitle').textContent = 'ПОДЗЕМНЫЙ ПАРКИНГ СЕКТОР-7 ЗАЧИЩЕН';
+      document.getElementById('endDesc').innerHTML =
+        `Режим: <b>${selectedDifficulty === 'hard' ? 'СЛОЖНЫЙ' : 'НОРМАЛЬНЫЙ'}</b>.<br>Все 3 ключ-карты доступа собраны, враги уничтожены, выходной шлюз открыт!`;
+    } else {
+      document.getElementById('endBadge').textContent = 'λ СИГНАЛ КОСТЮМА H.E.V. ПОТЕРЯН';
+      document.getElementById('endTitle').textContent = 'ОПЕРАТОР ПОГИБ В СЕКТОРЕ-7';
+      document.getElementById('endDesc').innerHTML =
+        'Биометрические показатели костюма H.E.V. упали до нуля на подземной стоянке.';
+    }
+  }
+
+  const SOLDIER_RADIO_QUOTES = [
+    'COMBINE // [04-OVERWATCH]: «Приём! Нарушитель в секторе парковки, открываю огонь!»',
+    'COMBINE // [02-SWEEPER]: «Держим верхние ярусы! Заражённые лезут из-за колонн!»',
+    'COMBINE // [01-COMMAND]: «Отряд на позициях, прикрываем подходы к шлюзу!»',
+    'COMBINE // [07-GUARD]: «Цель обнаружена в пролёте — запрашиваю огневую поддержку!»'
+  ];
+
+  function updateSimulation(dt) {
+    if (!state.running) return;
+    const p = state.player;
+
+    if (state.subtitleTimer > 0) {
+      state.subtitleTimer -= dt;
+      if (state.subtitleTimer <= 0) document.getElementById('radioSubtitle').style.opacity = '0';
+    }
+
+    if (p.fireCooldown > 0) p.fireCooldown = Math.max(0, p.fireCooldown - dt);
+    if (p.attackAnim > 0) p.attackAnim = Math.max(0, p.attackAnim - dt * 4.2);
+    if (p.reloadAnim > 0) p.reloadAnim = Math.max(0, p.reloadAnim - dt * 1.4);
+    if (p.muzzleFlash > 0) p.muzzleFlash = Math.max(0, p.muzzleFlash - dt * 16.0);
+    if (p.tauBeamTimer > 0) p.tauBeamTimer = Math.max(0, p.tauBeamTimer - dt * 6.5);
+    if (p.recoilPitch > 0) p.recoilPitch = Math.max(0, p.recoilPitch - dt * 0.28);
+
+    if ((p.currentWeapon === 3 || p.currentWeapon === 0) && input.mouseDown) {
+      triggerFire();
+    }
+
+    const wantsCrouch = Boolean(input.keys['KeyC'] || input.keys['ControlLeft'] || input.keys['ControlRight']);
+    if (wantsCrouch !== p.crouching) {
+      p.crouching = wantsCrouch;
+      updateHUD();
+    }
+    p.crouchFactor += ((p.crouching ? 1 : 0) - p.crouchFactor) * Math.min(1, dt * 11);
+
+    let forward = 0, strafe = 0;
+    if (input.keys['KeyW'] || input.keys['ArrowUp']) forward += 1;
+    if (input.keys['KeyS'] || input.keys['ArrowDown']) forward -= 1;
+    if (input.keys['KeyD']) strafe += 1;
+    if (input.keys['KeyA']) strafe -= 1;
+    if (input.keys['ArrowLeft']) p.yaw += 2.2 * dt;
+    if (input.keys['ArrowRight']) p.yaw -= 2.2 * dt;
+
+    const len = Math.hypot(forward, strafe);
+    if (len > 1) { forward /= len; strafe /= len; }
+
+    if (input.keys['Space'] && p.onGround && !p.crouching) {
+      p.vy = 5.4;
+      p.onGround = false;
+      sound.playBlip(190, 0.08, 'triangle', 0.14);
+    }
+    p.vy -= 14.5 * dt;
+    p.y += p.vy * dt;
+    const newGround = getFloorAt(p.x, p.z);
+    if (p.y <= newGround + 0.02 && p.vy <= 0) {
+      p.y = newGround;
+      p.vy = 0;
+      p.onGround = true;
+    }
+
+    // Бесконечный бег: не тратит стамину и работает всегда при зажатом Shift
+    const isSprinting = Boolean((input.keys['ShiftLeft'] || input.keys['ShiftRight']) && len > 0.1 && !p.crouching);
+    if (isSprinting && !p.wasSprinting) {
+      sound.playSprintStart();
+    }
+    p.wasSprinting = isSprinting;
+    p.stamina = 100;
+
+    const baseSpeed = p.hasSuit ? 4.8 : 4.0;
+    const speed = p.crouching ? baseSpeed * 0.56 : (isSprinting ? baseSpeed * 1.56 : baseSpeed);
+
+    const sinY = Math.sin(p.yaw), cosY = Math.cos(p.yaw);
+    const vx = (-sinY * forward + cosY * strafe) * speed * dt;
+    const vz = (-cosY * forward - sinY * strafe) * speed * dt;
+
+    if (canMoveTo(p.x + vx, p.z, 0.42, p.y)) p.x += vx;
+    if (canMoveTo(p.x, p.z + vz, 0.42, p.y)) p.z += vz;
+
+    const stepFloor = getFloorAt(p.x, p.z);
+    if (p.onGround && Math.abs(stepFloor - p.y) <= 0.55) {
+      p.y += (stepFloor - p.y) * Math.min(1, dt * 18);
+    }
+
+    const moveDist = Math.hypot(vx, vz);
+    if (moveDist > 0.0015 && p.onGround) {
+      p.bobTime += dt * (p.crouching ? 6.5 : (isSprinting ? 14.5 : 10.2));
+      p.footstepTimer -= dt * (p.crouching ? 0.65 : (isSprinting ? 1.55 : 1.05));
+      if (p.footstepTimer <= 0) {
+        sound.playFootstep(p.stepCount++, isSprinting);
+        p.footstepTimer = 0.42;
+      }
+    } else {
+      p.bobTime = 0;
+      p.footstepTimer = Math.min(p.footstepTimer, 0.08);
+    }
+
+    const baseSpecSpread = p.currentWeapon >= 0 ? WEAPON_SPECS[p.currentWeapon].spread : 0.02;
+    const moveSpreadBonus = (moveDist > 0.001) ? (isSprinting ? 0.055 : 0.022) : 0.0;
+    p.currentSpread += ((baseSpecSpread + moveSpreadBonus) - p.currentSpread) * Math.min(1, dt * 10);
+
+    const chGap = Math.round(6 + p.currentSpread * (p.crouching ? 110 : 165));
+    document.getElementById('chTop').style.top = `${-chGap - 8}px`;
+    document.getElementById('chBottom').style.top = `${chGap}px`;
+    document.getElementById('chLeft').style.left = `${-chGap - 8}px`;
+    document.getElementById('chRight').style.left = `${chGap}px`;
+
+    for (const d of state.doors) {
+      if (d.floor === state.floorLevel && d.open && d.openAmt < 1) {
+        d.openAmt = Math.min(1, d.openAmt + dt * 1.35);
+      }
+    }
+
+    for (let i = state.tracers.length - 1; i >= 0; i--) {
+      state.tracers[i].life -= dt;
+      if (state.tracers[i].life <= 0) state.tracers.splice(i, 1);
+    }
+
+    const promptEl = document.getElementById('promptBanner');
+    let promptMsg = '';
+
+    for (const item of state.pickups) {
+      if (!item.active || item.floor !== state.floorLevel) continue;
+      const dist = Math.hypot(item.x - p.x, item.z - p.z);
+      if (dist < 1.25 && item.type !== 'hev' && !item.type.startsWith('keycard_')) {
+        collectPickup(item);
+      } else if (dist < 2.35) {
+        promptMsg = `НАЖМИТЕ [E]: ${item.label}`;
+      }
+    }
+
+    if (!promptMsg) {
+      for (const d of state.doors) {
+        if (d.floor !== state.floorLevel) continue;
+        const dist = Math.hypot((d.gx + 0.5) * CELL - p.x, (d.gz + 0.5) * CELL - p.z);
+        if (dist < 2.75 && (!d.open || d.isElevator || d.isLiftDown)) {
+          promptMsg = `НАЖМИТЕ [E]: ${d.name}`;
+        }
+      }
+    }
+
+    if (promptMsg) {
+      promptEl.textContent = promptMsg;
+      promptEl.style.opacity = '1';
+    } else {
+      promptEl.style.opacity = '0';
+    }
+
+    state.radioTimer -= dt;
+    if (state.radioTimer <= 0 && state.floorLevel === 'lower') {
+      const aliveSoldiers = state.zombies.filter(z => z.hp > 0 && z.kind === 'soldier' && Math.hypot(z.x - p.x, z.z - p.z) < 14);
+      if (aliveSoldiers.length > 0) {
+        const nearestDist = Math.min(...aliveSoldiers.map(s => Math.hypot(s.x - p.x, s.z - p.z)));
+        const quote = SOLDIER_RADIO_QUOTES[state.radioIdx % SOLDIER_RADIO_QUOTES.length];
+        sound.playSoldierRadioBeep(nearestDist, false, quote);
+        showSubtitle(quote, 3.6, true);
+        state.radioIdx++;
+      }
+      state.radioTimer = 9.0;
+    }
+
+    // ИИ врагов: звуки зомби звучат ТОЛЬКО когда игрок рядом (< 9.5 м); если отойти — замолкают
+    const NEAR_SOUND_DIST = 9.5;
+    for (const z of state.zombies) {
+      if (z.hp <= 0 || state.floorLevel !== 'lower') continue;
+      if (z.hitFlash > 0) z.hitFlash = Math.max(0, z.hitFlash - dt * 5);
+      if (z.atkCooldown > 0) z.atkCooldown -= dt;
+      if (z.atkAnim > 0) z.atkAnim = Math.max(0, z.atkAnim - dt * 2.8);
+
+      const dx = p.x - z.x;
+      const dz = p.z - z.z;
+      const dist = Math.hypot(dx, dz);
+
+      if (dist <= NEAR_SOUND_DIST) {
+        z.cryTimer -= dt;
+        if (z.cryTimer <= 0) {
+          if (z.kind !== 'soldier') {
+            sound.playZombieCry(dist, z.kind === 'runner');
+            z.cryTimer = (z.kind === 'runner' ? 2.1 : 3.4) + Math.random() * 1.8;
+          } else {
+            sound.playSoldierRadioBeep(dist, z.state === 'chase');
+            z.cryTimer = 4.5 + Math.random() * 3.0;
+          }
+        }
+      } else {
+        // Игрок отошёл — сбрасываем таймер звука, чтобы вдали не шумели
+        z.cryTimer = Math.min(z.cryTimer, 0.5);
+      }
+
+      const aggroRange = z.kind === 'soldier' ? 19.0 : 16.5;
+      if (dist < aggroRange && hasLineOfSight(z.x, z.z, p.x, p.z)) {
+        if (z.state === 'idle') {
+          z.state = 'chase';
+          if (z.kind !== 'soldier' && dist <= NEAR_SOUND_DIST) {
+            sound.playZombieCry(dist, z.kind === 'runner');
+          } else if (z.kind === 'soldier' && dist <= 14.0) {
+            sound.playSoldierRadioBeep(dist, true, 'contact');
+            showSubtitle('COMBINE // [ВОКОДЕР]: «Контакт с нарушителем! Открываю огонь!»', 2.8, true);
+          }
+        }
+      }
+
+      if (z.state === 'chase') {
+        const zCurY = getFloorAt(z.x, z.z);
+        if (z.kind === 'soldier') {
+          z.walkPhase += dt * 9.0;
+          const idealDist = 6.5;
+          if (dist > idealDist && dist > 0.1) {
+            const stepX = (dx / dist) * z.speed * dt;
+            const stepZ = (dz / dist) * z.speed * dt;
+            if (canMoveTo(z.x + stepX, z.z, 0.36, zCurY)) z.x += stepX;
+            if (canMoveTo(z.x, z.z + stepZ, 0.36, zCurY)) z.z += stepZ;
+          }
+          if (dist < 16.0 && hasLineOfSight(z.x, z.z, p.x, p.z) && z.atkCooldown <= 0) {
+            z.atkCooldown = selectedDifficulty === 'hard' ? 0.95 : 1.25;
+            z.atkAnim = 1.0;
+            sound.playGunshot('smg');
+            const hitChance = p.crouching ? 0.38 : 0.62;
+            if (Math.random() < hitChance) {
+              damagePlayer(12 * (z.dmgMult || 1.0));
+            }
+          }
+        } else {
+          z.walkPhase += dt * (z.kind === 'runner' ? 13.5 : 7.8);
+          if (dist > 1.28) {
+            const stepX = (dx / dist) * z.speed * dt;
+            const stepZ = (dz / dist) * z.speed * dt;
+            if (canMoveTo(z.x + stepX, z.z, 0.36, zCurY)) z.x += stepX;
+            if (canMoveTo(z.x, z.z + stepZ, 0.36, zCurY)) z.z += stepZ;
+          } else if (z.atkCooldown <= 0) {
+            z.atkCooldown = z.kind === 'runner' ? 0.72 : 1.1;
+            z.atkAnim = 1.0;
+            if (dist <= NEAR_SOUND_DIST) sound.playZombieCry(dist, z.kind === 'runner');
+            const baseDmg = z.kind === 'brute' ? 28 : (z.kind === 'runner' ? 15 : 18);
+            damagePlayer(baseDmg * (z.dmgMult || 1.0));
+          }
+        }
+      }
+    }
+  }
+
+  // ==========================================================================
+  // 7. 3D RENDERING (DETAILED WEAPON MODELS + PILLARS + REBAR + 3D TRACERS)
+  // ==========================================================================
+  function drawDetailedWeaponModel(w, rig, swing, reloadDrop) {
+    let base = Mat4.translate(rig, 0, -reloadDrop, 0);
+
+    if (w === 0) {
+      // Монтировка: 11 отдельных кубиков/деталей (рукоятка, обмотка, стержень, рёбра, изгибы и крюк)
+      let root = Mat4.translate(base, 0.02 - swing * 0.28, 0.05 - swing * 0.14, -0.05 - swing * 0.16);
+      root = Mat4.rotateZ(root, 0.28 + swing * 0.95);
+      root = Mat4.rotateX(root, -0.22 - swing * 1.0);
+
+      drawBox(Mat4.scale(Mat4.translate(root, 0, -0.25, 0), 0.048, 0.12, 0.048), 0, [0.14, 0.15, 0.18], 0.14);
+      drawBox(Mat4.scale(Mat4.translate(root, 0, -0.18, 0), 0.052, 0.025, 0.052), 0, [1.0, 0.55, 0.05], 0.35);
+      drawBox(Mat4.scale(Mat4.translate(root, 0, -0.11, 0), 0.032, 0.12, 0.032), 0, [0.88, 0.12, 0.12], 0.24);
+      drawBox(Mat4.scale(Mat4.translate(root, 0, 0.01, 0), 0.034, 0.12, 0.034), 0, [0.92, 0.14, 0.14], 0.25);
+      drawBox(Mat4.scale(Mat4.translate(root, 0, 0.13, 0), 0.032, 0.12, 0.032), 0, [0.88, 0.12, 0.12], 0.24);
+      drawBox(Mat4.scale(Mat4.translate(root, 0, -0.05, 0.02), 0.04, 0.02, 0.02), 0, [0.55, 0.58, 0.62], 0.2);
+      drawBox(Mat4.scale(Mat4.translate(root, 0, 0.07, 0.02), 0.04, 0.02, 0.02), 0, [0.55, 0.58, 0.62], 0.2);
+      let h1 = Mat4.rotateZ(Mat4.translate(root, 0.022, 0.20, 0), -0.45);
+      drawBox(Mat4.scale(h1, 0.032, 0.085, 0.032), 0, [0.92, 0.16, 0.16], 0.26);
+      let h2 = Mat4.rotateZ(Mat4.translate(root, 0.055, 0.265, 0), -0.95);
+      drawBox(Mat4.scale(h2, 0.030, 0.085, 0.030), 0, [0.95, 0.20, 0.20], 0.28);
+      let h3 = Mat4.rotateZ(Mat4.translate(root, 0.082, 0.325, 0), -1.45);
+      drawBox(Mat4.scale(h3, 0.026, 0.075, 0.026), 0, [0.98, 0.24, 0.24], 0.30);
+      drawBox(Mat4.scale(Mat4.translate(root, 0.115, 0.342, 0), 0.024, 0.024, 0.036), 0, [0.75, 0.78, 0.82], 0.35);
+    } else if (w === 1) {
+      // Пистолет 9mm: 11 отдельных кубиков/деталей
+      let gun = Mat4.translate(base, 0, swing * 0.05, swing * 0.09);
+      gun = Mat4.rotateX(gun, swing * 0.32);
+
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, 0.018, -0.02), 0.056, 0.056, 0.34), 0, [0.20, 0.23, 0.28], 0.18);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, -0.018, -0.01), 0.050, 0.024, 0.30), 0, [0.14, 0.16, 0.19], 0.15);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, 0.018, -0.21), 0.024, 0.024, 0.08), 0, [0.72, 0.75, 0.80], 0.24);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, 0.052, -0.17), 0.012, 0.018, 0.02), 0, [1.0, 0.65, 0.05], 0.55);
+      drawBox(Mat4.scale(Mat4.translate(gun, -0.018, 0.050, 0.12), 0.010, 0.016, 0.022), 0, [0.55, 0.58, 0.62], 0.2);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0.018, 0.050, 0.12), 0.010, 0.016, 0.022), 0, [0.55, 0.58, 0.62], 0.2);
+      let hRoot = Mat4.rotateX(Mat4.translate(gun, 0, -0.085, 0.10), -0.28);
+      drawBox(Mat4.scale(hRoot, 0.048, 0.13, 0.072), 0, [0.12, 0.13, 0.15], 0.14);
+      drawBox(Mat4.scale(Mat4.translate(hRoot, 0.026, -0.01, 0), 0.008, 0.09, 0.046), 0, [0.35, 0.22, 0.12], 0.16);
+      drawBox(Mat4.scale(Mat4.translate(hRoot, -0.026, -0.01, 0), 0.008, 0.09, 0.046), 0, [0.35, 0.22, 0.12], 0.16);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, -0.038, 0.01), 0.014, 0.012, 0.045), 0, [0.45, 0.48, 0.52], 0.2);
+      drawBox(Mat4.scale(Mat4.translate(hRoot, 0, -0.068, 0.005), 0.054, 0.014, 0.078), 0, [0.22, 0.24, 0.28], 0.16);
+    } else if (w === 2) {
+      // Дробовик: 12 отдельных кубиков/деталей
+      let gun = Mat4.translate(base, 0, swing * 0.05, swing * 0.11);
+      gun = Mat4.rotateX(gun, swing * 0.28);
+
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, 0.028, -0.22), 0.040, 0.040, 0.54), 0, [0.24, 0.26, 0.30], 0.2);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, 0.028, -0.50), 0.046, 0.046, 0.04), 0, [0.55, 0.58, 0.62], 0.25);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, 0.054, -0.20), 0.014, 0.012, 0.48), 0, [0.16, 0.18, 0.22], 0.18);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, 0.064, -0.45), 0.012, 0.018, 0.018), 0, [1.0, 0.55, 0.05], 0.55);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, -0.010, -0.18), 0.032, 0.032, 0.44), 0, [0.32, 0.34, 0.38], 0.16);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, -0.010, -0.16 - swing * 0.08), 0.068, 0.054, 0.15), 0, [0.58, 0.30, 0.12], 0.16);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, 0.004, 0.06), 0.074, 0.086, 0.18), 0, [0.16, 0.18, 0.22], 0.16);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0.040, 0.008, 0.06), 0.012, 0.036, 0.09), 0, [0.68, 0.70, 0.75], 0.22);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, -0.048, 0.04), 0.014, 0.014, 0.05), 0, [0.45, 0.48, 0.52], 0.2);
+      let sRoot = Mat4.rotateX(Mat4.translate(gun, 0, -0.042, 0.24), 0.16);
+      drawBox(Mat4.scale(sRoot, 0.058, 0.084, 0.22), 0, [0.48, 0.25, 0.10], 0.14);
+      drawBox(Mat4.scale(Mat4.translate(sRoot, 0, -0.01, 0.12), 0.064, 0.092, 0.025), 0, [0.14, 0.15, 0.17], 0.16);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, -0.082, 0.13), 0.046, 0.085, 0.058), 0, [0.48, 0.25, 0.10], 0.14);
+    } else if (w === 3) {
+      // Автомат MP5: 12 отдельных кубиков/деталей
+      let gun = Mat4.translate(base, 0, swing * 0.04, swing * 0.07);
+      gun = Mat4.rotateX(gun, swing * 0.22);
+
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, 0.008, 0.02), 0.064, 0.084, 0.32), 0, [0.17, 0.19, 0.23], 0.18);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, 0.008, -0.22), 0.056, 0.064, 0.18), 0, [0.12, 0.13, 0.15], 0.15);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, 0.014, -0.34), 0.026, 0.026, 0.07), 0, [0.58, 0.62, 0.68], 0.22);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, 0.056, -0.05), 0.024, 0.020, 0.14), 0, [0.22, 0.24, 0.28], 0.2);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, 0.072, -0.11), 0.012, 0.016, 0.016), 0, [1.0, 0.6, 0.05], 0.5);
+      drawBox(Mat4.scale(Mat4.translate(gun, -0.036, 0.016, -0.04), 0.012, 0.020, 0.055), 0, [0.65, 0.68, 0.72], 0.22);
+      let magRoot = Mat4.rotateX(Mat4.translate(gun, 0, -0.092, -0.04), 0.18);
+      drawBox(Mat4.scale(magRoot, 0.036, 0.13, 0.052), 0, [0.14, 0.15, 0.18], 0.15);
+      drawBox(Mat4.scale(Mat4.translate(magRoot, 0, -0.072, 0), 0.042, 0.016, 0.058), 0, [0.35, 0.38, 0.42], 0.18);
+      let gRoot = Mat4.rotateX(Mat4.translate(gun, 0, -0.078, 0.11), -0.24);
+      drawBox(Mat4.scale(gRoot, 0.046, 0.10, 0.058), 0, [0.12, 0.13, 0.15], 0.15);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0.026, 0.016, 0.25), 0.012, 0.012, 0.18), 0, [0.55, 0.58, 0.62], 0.18);
+      drawBox(Mat4.scale(Mat4.translate(gun, -0.026, 0.016, 0.25), 0.012, 0.012, 0.18), 0, [0.55, 0.58, 0.62], 0.18);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, 0.016, 0.34), 0.066, 0.022, 0.024), 0, [0.18, 0.20, 0.24], 0.18);
+    } else if (w === 4) {
+      // Револьвер .357: 11 отдельных кубиков/деталей
+      let gun = Mat4.translate(base, 0, swing * 0.06, swing * 0.11);
+      gun = Mat4.rotateX(gun, swing * 0.36);
+
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, 0.006, -0.02), 0.064, 0.064, 0.09), 0, [0.76, 0.78, 0.84], 0.25);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, 0.006, 0.032), 0.052, 0.052, 0.02), 0, [0.45, 0.48, 0.54], 0.25);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, 0.022, -0.18), 0.028, 0.034, 0.24), 0, [0.84, 0.86, 0.90], 0.28);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, -0.002, -0.18), 0.020, 0.016, 0.22), 0, [0.62, 0.65, 0.70], 0.22);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, 0.044, -0.15), 0.024, 0.012, 0.18), 0, [0.70, 0.72, 0.78], 0.24);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, 0.056, -0.28), 0.012, 0.018, 0.018), 0, [1.0, 0.65, 0.05], 0.55);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, 0.012, 0.05), 0.044, 0.056, 0.07), 0, [0.78, 0.80, 0.86], 0.25);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, 0.044, 0.085), 0.016, 0.018, 0.032), 0, [0.88, 0.90, 0.94], 0.30);
+      drawBox(Mat4.scale(Mat4.translate(gun, 0, -0.036, 0.01), 0.012, 0.012, 0.055), 0, [0.68, 0.70, 0.76], 0.22);
+      let gRoot = Mat4.rotateX(Mat4.translate(gun, 0, -0.085, 0.07), -0.32);
+      drawBox(Mat4.scale(gRoot, 0.046, 0.125, 0.066), 0, [0.38, 0.18, 0.08], 0.15);
+      drawBox(Mat4.scale(Mat4.translate(gRoot, 0, -0.01, 0), 0.052, 0.095, 0.042), 0, [0.22, 0.10, 0.05], 0.14);
+    } else if (w === 5) {
+      // Тау-пушка: 12 отдельных кубиков/деталей
+      let tau = Mat4.translate(base, 0, swing * 0.04, swing * 0.08);
+      tau = Mat4.rotateX(tau, swing * 0.22);
+
+      drawBox(Mat4.scale(Mat4.translate(tau, 0, 0.005, 0.02), 0.11, 0.12, 0.38), 0, [0.88, 0.65, 0.15], 0.25);
+      drawBox(Mat4.scale(Mat4.translate(tau, 0, 0.072, 0.02), 0.075, 0.028, 0.26), 0, [0.28, 0.32, 0.38], 0.22);
+      drawBox(Mat4.scale(Mat4.translate(tau, 0, 0.095, -0.04), 0.024, 0.024, 0.04), 0, [0.2, 0.95, 1.0], 0.85);
+      drawBox(Mat4.scale(Mat4.translate(tau, 0.062, 0.01, 0.04), 0.018, 0.065, 0.22), 0, [0.22, 0.25, 0.30], 0.2);
+      drawBox(Mat4.scale(Mat4.translate(tau, -0.062, 0.01, 0.04), 0.018, 0.065, 0.22), 0, [0.22, 0.25, 0.30], 0.2);
+      drawBox(Mat4.scale(Mat4.translate(tau, 0, 0.044, -0.26), 0.044, 0.028, 0.24), 0, [0.35, 0.40, 0.48], 0.25);
+      drawBox(Mat4.scale(Mat4.translate(tau, 0, -0.024, -0.26), 0.044, 0.028, 0.24), 0, [0.35, 0.40, 0.48], 0.25);
+      drawBox(Mat4.scale(Mat4.translate(tau, 0, 0.010, -0.37), 0.056, 0.056, 0.04), 0, [1.0, 0.92, 0.35], 0.9);
+      drawBox(Mat4.scale(Mat4.translate(tau, 0, 0.010, -0.16), 0.122, 0.055, 0.042), 0, [1.0, 0.95, 0.72], 0.88);
+      drawBox(Mat4.scale(Mat4.translate(tau, 0, 0.010, -0.23), 0.122, 0.055, 0.042), 0, [1.0, 0.95, 0.72], 0.88);
+      drawBox(Mat4.scale(Mat4.translate(tau, 0, 0.010, -0.30), 0.122, 0.055, 0.042), 0, [1.0, 0.95, 0.72], 0.88);
+      let gRoot = Mat4.rotateX(Mat4.translate(tau, 0, -0.088, 0.09), -0.25);
+      drawBox(Mat4.scale(gRoot, 0.052, 0.10, 0.068), 0, [0.22, 0.24, 0.28], 0.18);
+    }
+  }
+
+  function renderScene(timeSec) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.floor(canvas.clientWidth * dpr);
+    const h = Math.floor(canvas.clientHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w; canvas.height = h;
+    }
+
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.enable(gl.DEPTH_TEST);
+    gl.clearColor(0.035, 0.042, 0.052, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    if (!state.player) return;
+    const p = state.player;
+    const bobY = Math.sin(p.bobTime) * 0.052;
+    const camX = p.x;
+    const camY = p.y + (1.70 - p.crouchFactor * 0.68) + bobY;
+    const camZ = p.z;
+    const effPitch = Math.max(-1.35, Math.min(1.35, p.pitch + p.recoilPitch));
+
+    const proj = Mat4.perspective(70 * Math.PI / 180, canvas.width / Math.max(1, canvas.height), 0.1, 68.0);
+    let view = Mat4.identity();
+    view = Mat4.rotateX(view, -effPitch);
+    view = Mat4.rotateY(view, -p.yaw);
+    view = Mat4.translate(view, -camX, -camY, -camZ);
+
+    gl.uniformMatrix4fv(loc.uProj, false, proj);
+    gl.uniformMatrix4fv(loc.uView, false, view);
+    gl.uniform3f(loc.uCamPos, camX, camY, camZ);
+
+    const dirX = -Math.sin(p.yaw) * Math.cos(effPitch);
+    const dirY = Math.sin(effPitch);
+    const dirZ = -Math.cos(p.yaw) * Math.cos(effPitch);
+    gl.uniform3f(loc.uCamDir, dirX, dirY, dirZ);
+    gl.uniform1i(loc.uFlashlightOn, p.flashlightOn ? 1 : 0);
+    gl.uniform1f(loc.uMuzzleFlash, p.muzzleFlash);
+
+    const pulse = 0.75 + 0.35 * Math.sin(timeSec * 4.2);
+    gl.uniform3f(loc.uBeaconPos, 15.5 * CELL, 4.2, 11.5 * CELL);
+    gl.uniform3f(loc.uBeaconCol, 1.85 * pulse, 0.55 * pulse, 0.15);
+
+    // 1. Геометрия стен, верхних ярусов и лестничных пролётов
+    for (let gz = 0; gz < mapGrid.length; gz++) {
+      for (let gx = 0; gx < mapGrid[0].length; gx++) {
+        const cell = mapGrid[gz][gx];
+        const wx = (gx + 0.5) * CELL;
+        const wz = (gz + 0.5) * CELL;
+
+        if (cell === 1 || cell === 6) {
+          let m = Mat4.translate(Mat4.identity(), wx, WALL_H / 2, wz);
+          m = Mat4.scale(m, CELL, WALL_H, CELL);
+          drawBox(m, cell, [1, 1, 1], 0.0);
+        } else if (cell === 2) {
+          let mf0 = Mat4.translate(Mat4.identity(), wx, -0.05, wz);
+          mf0 = Mat4.scale(mf0, CELL, 0.1, CELL);
+          drawBox(mf0, 2, [0.85, 0.88, 0.92], 0.0);
+
+          let deck = Mat4.translate(Mat4.identity(), wx, UPPER_Y / 2, wz);
+          deck = Mat4.scale(deck, CELL, UPPER_Y, CELL);
+          drawBox(deck, 1, [0.72, 0.76, 0.80], 0.04);
+
+          let mc = Mat4.translate(Mat4.identity(), wx, WALL_H + 0.05, wz);
+          mc = Mat4.scale(mc, CELL, 0.1, CELL);
+          drawBox(mc, 3, [0.9, 0.96, 1.0], 0.35);
+        } else if (cell === 3) {
+          let mf0 = Mat4.translate(Mat4.identity(), wx, -0.05, wz);
+          mf0 = Mat4.scale(mf0, CELL, 0.1, CELL);
+          drawBox(mf0, 2, [0.9, 0.9, 0.95], 0.0);
+
+          let mc = Mat4.translate(Mat4.identity(), wx, WALL_H + 0.05, wz);
+          mc = Mat4.scale(mc, CELL, 0.1, CELL);
+          drawBox(mc, 3, [0.9, 0.96, 1.0], 0.35);
+
+          const steps = 8;
+          for (let s = 0; s < steps; s++) {
+            const frac = (s + 0.5) / steps;
+            const sh = ((s + 1) / steps) * UPPER_Y;
+            let sx = wx, sz = wz, sw = CELL, sd = CELL;
+
+            if (selectedDifficulty === 'hard') {
+              if (gz === 2 && gx === 26) { sz = (gz + (1 - frac)) * CELL; sd = CELL / steps; }
+              else if (gz >= 6 && gz <= 8 && gx === 2) { sx = (gx + (1 - frac)) * CELL; sw = CELL / steps; }
+              else if (gz === 10 && (gx === 14 || gx === 17)) { sz = (gz + (1 - frac)) * CELL; sd = CELL / steps; }
+              else if (gz === 19 && (gx === 14 || gx === 17)) { sz = (gz + frac) * CELL; sd = CELL / steps; }
+              else if (gz >= 17 && gz <= 19 && gx === 3) { sx = (gx + (1 - frac)) * CELL; sw = CELL / steps; }
+              else if (gz >= 15 && gz <= 17 && gx === 29) { sx = (gx + frac) * CELL; sw = CELL / steps; }
+            } else {
+              if (gz === 3 && gx >= 13 && gx <= 18) { sz = (gz + (1 - frac)) * CELL; sd = CELL / steps; }
+              else if (gz === 17 && gx >= 13 && gx <= 18) { sz = (gz + frac) * CELL; sd = CELL / steps; }
+              else if (gx === 3 && (gz === 8 || gz === 9)) { sx = (gx + (1 - frac)) * CELL; sw = CELL / steps; }
+              else if (gx === 28 && (gz === 8 || gz === 9)) { sx = (gx + frac) * CELL; sw = CELL / steps; }
+            }
+
+            let stepMat = Mat4.translate(Mat4.identity(), sx, sh / 2, sz);
+            stepMat = Mat4.scale(stepMat, sw, sh, sd);
+            drawBox(stepMat, 2, [0.85, 0.82, 0.72], 0.06);
+          }
+        } else {
+          let mf = Mat4.translate(Mat4.identity(), wx, -0.05, wz);
+          mf = Mat4.scale(mf, CELL, 0.1, CELL);
+          drawBox(mf, 2, [0.95, 0.95, 1.0], 0.0);
+
+          let mc = Mat4.translate(Mat4.identity(), wx, WALL_H + 0.05, wz);
+          mc = Mat4.scale(mc, CELL, 0.1, CELL);
+          const flicker = ((gx + gz) % 4 === 0 && Math.sin(timeSec * 21 + gx) > 0.88) ? 0.1 : 0.42;
+          drawBox(mc, 3, [0.9, 0.96, 1.0], flicker);
+
+          if (cell === 4 || cell === 8 || cell === 9) {
+            const dObj = state.doors.find(d => d.floor === state.floorLevel && d.gx === gx && d.gz === gz);
+            const liftY = dObj ? dObj.openAmt * (WALL_H - 0.3) : 0;
+            let md = Mat4.translate(Mat4.identity(), wx, WALL_H / 2 + liftY, wz);
+            md = Mat4.scale(md, CELL, WALL_H, 0.36);
+            const tint = cell === 8 ? [0.45, 1.0, 0.55] : [1.0, 0.92, 0.85];
+            drawBox(md, 4, tint, 0.16);
+          }
+        }
+      }
+    }
+
+    // 2. Бетонные колонны подземной стоянки с торчащей стальной арматурой
+    if (state.floorLevel === 'lower') {
+      for (const pil of activePillars) {
+        const px = (pil.gx + 0.5) * CELL;
+        const pz = (pil.gz + 0.5) * CELL;
+
+        let botCol = Mat4.translate(Mat4.identity(), px, 1.1, pz);
+        botCol = Mat4.scale(botCol, 1.25, 2.2, 1.25);
+        drawBox(botCol, 1, [0.68, 0.70, 0.74], 0.02);
+
+        let topCol = Mat4.translate(Mat4.identity(), px, 4.3, pz);
+        topCol = Mat4.scale(topCol, 1.25, 2.6, 1.25);
+        drawBox(topCol, 1, [0.68, 0.70, 0.74], 0.02);
+
+        let core = Mat4.translate(Mat4.identity(), px, 2.6, pz);
+        core = Mat4.scale(core, 0.62, 1.1, 0.62);
+        drawBox(core, 1, [0.45, 0.46, 0.48], 0.02);
+
+        const offsets = [[-0.42, -0.42], [0.42, -0.42], [-0.42, 0.42], [0.42, 0.42]];
+        for (const [ox, oz] of offsets) {
+          let rebar = Mat4.translate(Mat4.identity(), px + ox, 2.6, pz + oz);
+          rebar = Mat4.rotateZ(rebar, ox * 0.14);
+          rebar = Mat4.scale(rebar, 0.075, 1.35, 0.075);
+          drawBox(rebar, 0, [0.48, 0.25, 0.14], 0.06);
+        }
+      }
+    }
+
+    // 3. Ящики
+    for (const c of state.crates) {
+      if (c.floor !== state.floorLevel) continue;
+      let mc = Mat4.translate(Mat4.identity(), c.x, c.s / 2, c.z);
+      mc = Mat4.scale(mc, c.s, c.s, c.s);
+      drawBox(mc, 5, [1, 1, 1], 0.0);
+    }
+
+    // 4. Подбираемые предметы
+    for (let i = 0; i < state.pickups.length; i++) {
+      const item = state.pickups[i];
+      const tagEl = state.pickupLabelEls[i];
+      if (!item.active || item.floor !== state.floorLevel) {
+        if (tagEl) tagEl.style.display = 'none';
+        continue;
+      }
+
+      const floorH = getFloorAt(item.x, item.z);
+      const hoverY = floorH + 0.88 + Math.sin(timeSec * 3.2 + item.x) * 0.09;
+      const spin = timeSec * 1.9;
+
+      if (item.type === 'hev') {
+        let base = Mat4.translate(Mat4.identity(), item.x, floorH + 0.25, item.z);
+        base = Mat4.scale(base, 1.1, 0.5, 1.1);
+        drawBox(base, 2, [0.4, 0.45, 0.5], 0.1);
+        let suit = Mat4.translate(Mat4.identity(), item.x, floorH + 1.25, item.z);
+        suit = Mat4.rotateY(suit, spin * 0.5);
+        suit = Mat4.scale(suit, 0.65, 1.25, 0.42);
+        drawBox(suit, 0, [1.0, 0.58, 0.02], 0.55);
+      } else {
+        let m = Mat4.translate(Mat4.identity(), item.x, hoverY, item.z);
+        m = Mat4.rotateY(m, spin);
+        if (item.type.startsWith('keycard_')) {
+          const cardCol = item.type === 'keycard_alpha'
+            ? [0.2, 0.85, 1.0]
+            : (item.type === 'keycard_beta' ? [0.25, 0.95, 0.45] : [1.0, 0.35, 0.35]);
+          m = Mat4.scale(m, 0.52, 0.34, 0.06);
+          drawBox(m, 0, cardCol, 0.85);
+        } else if (item.type === 'crowbar') {
+          m = Mat4.rotateZ(m, 0.5);
+          m = Mat4.scale(m, 0.11, 0.95, 0.11);
+          drawBox(m, 0, [0.92, 0.12, 0.12], 0.35);
+        } else if (item.type === 'medkit') {
+          m = Mat4.scale(m, 0.52, 0.38, 0.42);
+          drawBox(m, 0, [0.96, 0.96, 0.99], 0.45);
+        } else if (item.type === 'ammo' || item.type === 'battery') {
+          m = Mat4.scale(m, 0.46, 0.35, 0.46);
+          drawBox(m, 0, item.type === 'battery' ? [0.2, 0.8, 1.0] : [1.0, 0.68, 0.1], 0.45);
+        } else if (item.type === 'tau') {
+          m = Mat4.scale(m, 0.24, 0.28, 1.02);
+          drawBox(m, 0, [1.0, 0.88, 0.32], 0.65);
+        } else {
+          m = Mat4.scale(m, 0.18, 0.24, item.type === 'shotgun' || item.type === 'smg' ? 0.92 : 0.55);
+          drawBox(m, 0, [0.28, 0.32, 0.38], 0.38);
+        }
+      }
+
+      const distToItem = Math.hypot(item.x - p.x, item.z - p.z);
+      if (tagEl) {
+        if (distToItem < 11.5) {
+          const scr = projectToScreen(item.x, hoverY + 0.5, item.z, proj, view, canvas.clientWidth, canvas.clientHeight);
+          if (scr) {
+            tagEl.textContent = item.label;
+            tagEl.style.left = `${scr.x}px`;
+            tagEl.style.top = `${scr.y}px`;
+            tagEl.style.display = 'block';
+          } else {
+            tagEl.style.display = 'none';
+          }
+        } else {
+          tagEl.style.display = 'none';
+        }
+      }
+    }
+
+    // 5. Мутанты и бойцы Combine
+    for (const z of state.zombies) {
+      if (z.hp <= 0 || state.floorLevel !== 'lower') continue;
+      const zFloor = getFloorAt(z.x, z.z);
+      const angleToPlayer = Math.atan2(p.x - z.x, p.z - z.z);
+      const stride = Math.sin(z.walkPhase);
+      const scaleMult = z.kind === 'brute' ? 1.38 : (z.kind === 'runner' ? 0.95 : (z.kind === 'soldier' ? 1.08 : 1.0));
+      const hitEmissive = z.hitFlash > 0 ? 0.9 : 0.06;
+
+      let root = Mat4.translate(Mat4.identity(), z.x, zFloor, z.z);
+      root = Mat4.rotateY(root, angleToPlayer);
+      root = Mat4.scale(root, scaleMult, scaleMult, scaleMult);
+
+      if (z.kind === 'soldier') {
+        const armorCol = [0.16, 0.62, 0.24];
+        const vestCol  = [0.11, 0.44, 0.17];
+
+        let pelvis = Mat4.translate(root, 0, 0.84, 0);
+        pelvis = Mat4.scale(pelvis, 0.44, 0.20, 0.28);
+        drawBox(pelvis, 0, vestCol, hitEmissive);
+
+        [-1, 1].forEach((side) => {
+          const legSwing = stride * 0.38 * side;
+          let thigh = Mat4.translate(root, side * 0.15, 0.64, 0);
+          thigh = Mat4.rotateX(thigh, legSwing);
+          let thighMesh = Mat4.translate(thigh, 0, -0.18, 0);
+          thighMesh = Mat4.scale(thighMesh, 0.16, 0.38, 0.18);
+          drawBox(thighMesh, 0, armorCol, hitEmissive);
+
+          let shin = Mat4.translate(thigh, 0, -0.36, 0);
+          shin = Mat4.rotateX(shin, Math.max(0, -legSwing * 0.6));
+          let shinMesh = Mat4.translate(shin, 0, -0.18, 0);
+          shinMesh = Mat4.scale(shinMesh, 0.15, 0.38, 0.17);
+          drawBox(shinMesh, 0, [0.12, 0.16, 0.13], hitEmissive);
+        });
+
+        let torso = Mat4.translate(root, 0, 1.25, 0.02);
+        let chestMesh = Mat4.scale(torso, 0.54, 0.70, 0.34);
+        drawBox(chestMesh, 0, armorCol, hitEmissive);
+
+        let helmet = Mat4.translate(torso, 0, 0.50, 0.02);
+        helmet = Mat4.scale(helmet, 0.34, 0.34, 0.36);
+        drawBox(helmet, 0, vestCol, hitEmissive);
+
+        let visor = Mat4.translate(torso, 0, 0.52, 0.20);
+        visor = Mat4.scale(visor, 0.26, 0.10, 0.04);
+        drawBox(visor, 0, [0.95, 0.85, 0.15], 0.9);
+
+        const gunKick = z.atkAnim > 0 ? Math.sin(z.atkAnim * Math.PI) * 0.08 : 0;
+        let rifle = Mat4.translate(torso, 0.22, 0.08, 0.36 - gunKick);
+        rifle = Mat4.scale(rifle, 0.08, 0.11, 0.68);
+        drawBox(rifle, 0, [0.18, 0.20, 0.22], hitEmissive + 0.1);
+      } else {
+        const pantCol = z.kind === 'runner' ? [0.28, 0.18, 0.18] : [0.22, 0.25, 0.30];
+        const coatCol = z.kind === 'brute'
+          ? [0.75, 0.26, 0.24]
+          : (z.kind === 'runner' ? [0.85, 0.38, 0.28] : [0.92, 0.90, 0.86]);
+
+        let pelvis = Mat4.translate(root, 0, 0.84, 0);
+        pelvis = Mat4.scale(pelvis, 0.44, 0.20, 0.28);
+        drawBox(pelvis, 0, pantCol, hitEmissive);
+
+        [-1, 1].forEach((side) => {
+          const legSwing = stride * 0.42 * side;
+          let thigh = Mat4.translate(root, side * 0.15, 0.64, 0);
+          thigh = Mat4.rotateX(thigh, legSwing);
+          let thighMesh = Mat4.translate(thigh, 0, -0.18, 0);
+          thighMesh = Mat4.scale(thighMesh, 0.16, 0.38, 0.18);
+          drawBox(thighMesh, 0, pantCol, hitEmissive);
+
+          let shin = Mat4.translate(thigh, 0, -0.36, 0);
+          shin = Mat4.rotateX(shin, Math.max(0, -legSwing * 0.7));
+          let shinMesh = Mat4.translate(shin, 0, -0.18, 0);
+          shinMesh = Mat4.scale(shinMesh, 0.14, 0.38, 0.16);
+          drawBox(shinMesh, 0, [0.14, 0.16, 0.19], hitEmissive);
+        });
+
+        let torso = Mat4.translate(root, 0, 1.24, 0.06);
+        torso = Mat4.rotateX(torso, 0.24);
+        let chestMesh = Mat4.scale(torso, 0.52, 0.68, 0.32);
+        drawBox(chestMesh, 6, coatCol, hitEmissive);
+
+        [-1, 1].forEach((side) => {
+          const swipe = z.atkAnim > 0 ? Math.sin(z.atkAnim * Math.PI) * 0.85 : 0;
+          let shoulder = Mat4.translate(torso, side * 0.34, 0.22, 0.05);
+          shoulder = Mat4.rotateX(shoulder, -1.15 - swipe + stride * 0.25 * side);
+          let upperArm = Mat4.translate(shoulder, 0, -0.18, 0);
+          upperArm = Mat4.scale(upperArm, 0.13, 0.36, 0.13);
+          drawBox(upperArm, 6, coatCol, hitEmissive);
+        });
+
+        let crab = Mat4.translate(torso, 0, 0.48, 0.08);
+        crab = Mat4.rotateX(crab, -0.18);
+        crab = Mat4.scale(crab, 0.36, 0.24, 0.42);
+        drawBox(crab, 0, [0.84, 0.58, 0.42], hitEmissive + 0.08);
+      }
+    }
+
+    // 6. 3D-трассеры пуль и луч Тау-пушки с учётом высоты (pitch)
+    for (const tr of state.tracers) {
+      const mx = (tr.x1 + tr.x2) / 2, my = (tr.y1 + tr.y2) / 2, mz = (tr.z1 + tr.z2) / 2;
+      const dx = tr.x2 - tr.x1, dy = tr.y2 - tr.y1, dz = tr.z2 - tr.z1;
+      const dist = Math.hypot(dx, dy, dz);
+      const horiz = Math.hypot(dx, dz);
+      const yaw = Math.atan2(-dx, -dz);
+      const pitch = Math.atan2(dy, Math.max(0.0001, horiz));
+
+      if (tr.isTau) {
+        let outer = Mat4.translate(Mat4.identity(), mx, my, mz);
+        outer = Mat4.rotateY(outer, yaw);
+        outer = Mat4.rotateX(outer, pitch);
+        outer = Mat4.scale(outer, 0.09, 0.09, Math.max(0.1, dist));
+        drawBox(outer, 0, [1.0, 0.88, 0.18], 1.0);
+
+        let core = Mat4.translate(Mat4.identity(), mx, my, mz);
+        core = Mat4.rotateY(core, yaw);
+        core = Mat4.rotateX(core, pitch);
+        core = Mat4.scale(core, 0.036, 0.036, Math.max(0.1, dist));
+        drawBox(core, 0, [1.0, 1.0, 1.0], 1.0);
+      } else {
+        let tm = Mat4.translate(Mat4.identity(), mx, my, mz);
+        tm = Mat4.rotateY(tm, yaw);
+        tm = Mat4.rotateX(tm, pitch);
+        tm = Mat4.scale(tm, 0.02, 0.02, Math.max(0.1, dist));
+        drawBox(tm, 0, [1.0, 0.85, 0.35], 1.0);
+      }
+    }
+
+    // 7. Детальная 3D-модель оружия от первого лица
+    if (p.currentWeapon >= 0) {
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.uniformMatrix4fv(loc.uView, false, Mat4.identity());
+      gl.uniform3f(loc.uCamPos, 0, 0, 0);
+      gl.uniform3f(loc.uCamDir, 0, 0, -1);
+
+      const swing = Math.sin(p.attackAnim * Math.PI);
+      const reloadDrop = Math.sin(p.reloadAnim * Math.PI) * 0.24;
+      const swayX = Math.cos(p.bobTime * 0.5) * 0.018;
+      const swayY = Math.abs(Math.sin(p.bobTime * 0.5)) * 0.018;
+      const sleeveCol = p.hasSuit ? [0.92, 0.48, 0.04] : [0.85, 0.85, 0.88];
+      let rig = Mat4.translate(Mat4.identity(), 0.30 + swayX, -0.26 - swayY, -0.56);
+
+      drawDetailedWeaponModel(p.currentWeapon, rig, swing, reloadDrop);
+
+      let rArm = Mat4.translate(rig, 0.05, -0.17, 0.22);
+      rArm = Mat4.rotateX(rArm, 0.75);
+      rArm = Mat4.scale(rArm, 0.10, 0.40, 0.10);
+      drawBox(rArm, 0, sleeveCol, 0.14);
+    }
+
+    // 8. Всплывающие цифры урона
+    const dmgLayer = document.getElementById('damageNumbersLayer');
+    dmgLayer.innerHTML = '';
+    for (const pop of state.damagePopups) {
+      const scr = projectToScreen(pop.wx, pop.wy, pop.wz, proj, view, canvas.clientWidth, canvas.clientHeight);
+      if (!scr) continue;
+      const div = document.createElement('div');
+      div.className = 'dmg-pop';
+      div.textContent = pop.text;
+      div.style.color = pop.color;
+      div.style.left = `${scr.x}px`;
+      div.style.top = `${scr.y}px`;
+      div.style.opacity = `${Math.max(0, pop.life / pop.maxLife)}`;
+      dmgLayer.appendChild(div);
+    }
+  }
+
+  // ==========================================================================
+  // 8. MAIN LOOP & UI EVENT BINDINGS
+  // ==========================================================================
+  let lastTime = performance.now();
+  function gameLoop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    if (document.getElementById('cutsceneModal').style.display === 'flex') {
+      drawPixelPortrait(Math.floor(now / 45), activeCutsceneSpeakerType);
+    }
+
+    updateSimulation(dt);
+    for (const pop of state.damagePopups) {
+      pop.wy += 0.9 * dt;
+      pop.life -= dt;
+    }
+    state.damagePopups = state.damagePopups.filter(p => p.life > 0);
+
+    renderScene(now / 1000);
+    requestAnimationFrame(gameLoop);
+  }
+
+  function setDifficulty(mode) {
+    selectedDifficulty = mode;
+    const btnN = document.getElementById('btnModeNormal');
+    const btnH = document.getElementById('btnModeHard');
+    const desc = document.getElementById('modeDescriptionBox');
+
+    btnN.classList.toggle('selected', mode === 'normal');
+    btnH.classList.toggle('selected', mode === 'hard');
+
+    if (mode === 'hard') {
+      desc.innerHTML =
+        '<b>СЛОЖНЫЙ РЕЖИМ:</b> Изменённая планировка подземного паркинга с перегородками, <b>40 усиленных и более крепких врагов</b> (повышенное здоровье и урон), а на самой карте спрятано <b>меньше оружия</b>.';
+    } else {
+      desc.innerHTML =
+        '<b>НОРМАЛЬНЫЙ РЕЖИМ:</b> Наденьте костюм H.E.V. в верхней комнате, спуститесь на лифте <b>[E]</b> в подземный паркинг. Соберите <b>3 ключ-карты доступа</b>, зачистите врагов и откройте выходной шлюз <b>[E]</b>.';
+    }
+    sound.playBlip(mode === 'hard' ? 520 : 880, 0.08, 'triangle', 0.18);
+  }
+
+  document.getElementById('btnModeNormal').addEventListener('click', () => setDifficulty('normal'));
+  document.getElementById('btnModeHard').addEventListener('click', () => setDifficulty('hard'));
+
+  function startSession() {
+    sound.init();
+    sound.playHEV(3);
+    resetGameWorld();
+    document.getElementById('startModal').style.display = 'none';
+    document.getElementById('endModal').style.display = 'none';
+    document.getElementById('hud').style.display = 'block';
+    if (canvas.requestPointerLock) {
+      try { canvas.requestPointerLock(); } catch (_) {}
+    }
+    showSubtitle('ДОБРО ПОЖАЛОВАТЬ В СЕКТОР-7. Наденьте костюм H.E.V. в раздевалке [E].');
+  }
+
+  document.getElementById('btnStartGame').addEventListener('click', startSession);
+  document.getElementById('btnRestart').addEventListener('click', startSession);
+
+  document.getElementById('btnOpenCutscene').addEventListener('click', () => {
+    sound.init();
+    document.getElementById('startModal').style.display = 'none';
+    openCutscene(true);
+  });
+
+  document.getElementById('btnNextCutscene').addEventListener('click', () => {
+    if (cutsceneStep + 1 < activeCutsceneLines.length) {
+      cutsceneStep++;
+      renderCutsceneLine();
+      sound.playSoldierRadioBeep(6, false);
+    } else {
+      closeCutscene();
+    }
+  });
+
+  document.getElementById('btnSkipCutscene').addEventListener('click', closeCutscene);
+
+  document.getElementById('customAudioInput').addEventListener('change', async (e) => {
+    const count = await sound.loadUserAudioFiles(e.target.files);
+    showSubtitle(
+      count > 0
+        ? `ПОДКЛЮЧЕНО ЗВУКОВЫХ ФАЙЛОВ: ${count}`
+        : 'Звуки не распознаны — проверьте имена файлов (zombie, shotgun, crowbar, button, fonarik).',
+      3.0
+    );
+  });
+
+  window.onload = function() {
+    resetGameWorld();
+    state.running = false;
+    requestAnimationFrame(gameLoop);
+  };
+})();
+</script>
+</body>
+</html>
