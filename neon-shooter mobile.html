@@ -1,0 +1,2526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Zombie Shooter</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #090d16;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .neon-panel {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    .arcade-btn {
+      transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    .arcade-btn:hover {
+      transform: translateY(-2px);
+    }
+    .arcade-btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+    .upgrade-card {
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+    .upgrade-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(56, 189, 248, 0.85);
+      box-shadow: 0 12px 28px rgba(14, 165, 233, 0.25);
+      background: rgba(30, 41, 59, 0.95);
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.85; }
+      50% { opacity: 1; }
+    }
+    .wave-banner {
+      animation: pulseGlow 1.6s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body>
+  <!-- Main game wrapper -->
+  <div class="relative w-full h-full overflow-hidden">
+    <!-- Render canvas -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Subtle creator watermark -->
+    <div class="pointer-events-none fixed bottom-2.5 right-3.5 z-20 text-[11px] font-bold tracking-wider text-slate-400/55 select-none">
+      Created by <span class="text-cyan-400/75">Kazier_Voit</span>
+    </div>
+
+    <!-- Big Touch Nova Ultimate Button (bottom-right above Aim stick) -->
+    <button id="btn-touch-ult" type="button" class="arcade-btn fixed bottom-44 right-6 z-20 w-24 h-24 sm:w-28 sm:h-28 rounded-full neon-panel border-2 border-fuchsia-400/80 flex flex-col items-center justify-center shadow-xl shadow-fuchsia-500/20 active:scale-95">
+      <span class="text-xs sm:text-sm font-black uppercase tracking-wider text-fuchsia-300">NOVA</span>
+      <span id="touch-ult-status" class="text-[11px] sm:text-xs font-extrabold text-emerald-400 mt-0.5">READY</span>
+    </button>
+
+    <!-- Top HUD: XP bar, level, wave, kills, score, pause, auto-fire & sound -->
+    <div id="top-hud" class="pointer-events-none fixed top-0 left-0 right-0 z-20 p-3 sm:p-4 flex flex-col gap-2.5">
+      <div class="max-w-6xl w-full mx-auto flex flex-col gap-2">
+        <!-- Mobile Edition Top Banner -->
+        <div class="flex justify-center">
+          <div class="px-3.5 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 text-[11px] font-black uppercase tracking-[0.22em] shadow-md">
+            MOBILE
+          </div>
+        </div>
+
+        <!-- XP Progress Bar -->
+        <div class="neon-panel rounded-xl p-2 px-3 flex items-center gap-3">
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="lbl-lvl" class="text-xs uppercase tracking-wider text-cyan-400 font-bold">LVL</span>
+            <span id="hud-level" class="text-lg sm:text-xl font-black text-white">1</span>
+          </div>
+          <div class="relative flex-1 h-4 bg-slate-900/90 rounded-lg overflow-hidden border border-slate-700/80">
+            <div id="hud-xp-bar" class="h-full w-0 bg-gradient-to-r from-cyan-400 via-emerald-400 to-lime-300 transition-all duration-150"></div>
+            <div id="hud-xp-text" class="absolute inset-0 flex items-center justify-center text-[11px] font-extrabold text-white drop-shadow">
+              0 / 25 XP
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats & Action Buttons -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <!-- Health -->
+          <div class="neon-panel rounded-xl px-3 py-2 flex items-center gap-2.5 min-w-[175px] sm:min-w-[215px]">
+            <span class="text-rose-400 font-extrabold text-xs sm:text-sm uppercase tracking-wide">HP</span>
+            <div class="flex-1 h-3 bg-slate-900 rounded-md overflow-hidden border border-slate-700/80">
+              <div id="hud-hp-bar" class="h-full w-full bg-gradient-to-r from-rose-600 to-rose-400 transition-all duration-150"></div>
+            </div>
+            <span id="hud-hp-text" class="text-xs sm:text-sm font-bold text-rose-200 tabular-nums">100/100</span>
+          </div>
+
+          <!-- Wave, Kills & Score -->
+          <div class="flex items-center gap-2">
+            <div class="neon-panel rounded-xl px-3 py-2 flex items-center gap-2">
+              <span id="lbl-wave" class="text-amber-400 text-xs font-bold uppercase">Wave</span>
+              <span id="hud-wave" class="text-sm sm:text-base font-black text-white tabular-nums">1</span>
+            </div>
+            <div class="neon-panel rounded-xl px-3 py-2 flex items-center gap-2">
+              <span id="lbl-kills" class="text-emerald-400 text-xs font-bold uppercase">Kills</span>
+              <span id="hud-kills" class="text-sm sm:text-base font-black text-white tabular-nums">0</span>
+            </div>
+            <div class="neon-panel rounded-xl px-3 py-2 flex items-center gap-2">
+              <span id="lbl-score" class="text-cyan-400 text-xs font-bold uppercase">Score</span>
+              <span id="hud-score" class="text-sm sm:text-base font-black text-white tabular-nums">0</span>
+            </div>
+          </div>
+
+          <!-- Toggles: Language, Auto-Fire, Sound & Pause -->
+          <div class="pointer-events-auto flex flex-wrap items-center gap-2">
+            <button id="btn-lang" type="button" class="arcade-btn neon-panel rounded-xl px-3 py-2.5 text-xs sm:text-sm font-black text-cyan-300 hover:text-white border border-cyan-500/50">
+              🌐 <span id="lang-status">EN</span>
+            </button>
+            <button id="btn-ult" type="button" class="arcade-btn neon-panel rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-black text-fuchsia-300 hover:text-white border border-fuchsia-500/50">
+              <span id="lbl-nova">Nova [E]:</span> <span id="ult-status" class="text-emerald-400">READY</span>
+            </button>
+            <button id="btn-autofire" type="button" class="arcade-btn neon-panel rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-300 hover:text-white border border-slate-600/60">
+              <span id="lbl-autofire">Smart Auto-Fire:</span> <span id="autofire-status" class="text-emerald-400">ON</span>
+            </button>
+            <button id="btn-mute" type="button" class="arcade-btn neon-panel rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-cyan-300 hover:text-white border border-slate-600/60" aria-label="Toggle sound">
+              <span id="mute-status">🔊 Sound ON</span>
+            </button>
+            <button id="btn-pause" type="button" class="arcade-btn neon-panel rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-amber-300 hover:text-white border border-slate-600/60">
+              Pause
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Boss Health Bar (shown when a boss is active) -->
+      <div id="boss-hud" class="hidden max-w-2xl w-full mx-auto neon-panel rounded-xl px-4 py-2 border border-rose-500/60">
+        <div class="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider mb-1">
+          <span id="boss-name" class="text-rose-400">WAVE BOSS</span>
+          <span id="boss-hp-text" class="text-white tabular-nums">0 / 0</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-900 rounded-md overflow-hidden border border-slate-700/80">
+          <div id="boss-hp-bar" class="h-full w-full bg-gradient-to-r from-rose-600 via-fuchsia-500 to-amber-400 transition-all duration-100"></div>
+        </div>
+      </div>
+
+      <!-- Wave Announcement Banner -->
+      <div id="wave-announcement" class="hidden mx-auto mt-1 neon-panel wave-banner rounded-xl px-5 py-2 border-amber-400/50 text-amber-300 font-black text-sm sm:text-base tracking-wider uppercase">
+        Wave 1
+      </div>
+    </div>
+
+    <!-- Level-Up Upgrade Picker Modal -->
+    <div id="levelup-modal" class="hidden fixed inset-0 z-30 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="max-w-3xl w-full neon-panel rounded-2xl p-5 sm:p-7 border border-cyan-400/40">
+        <div class="text-center mb-5">
+          <div id="lbl-levelup-badge" class="inline-block px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-extrabold uppercase tracking-widest mb-2">
+            Level Up!
+          </div>
+          <h2 id="lbl-levelup-title" class="text-2xl sm:text-3xl font-black text-white">
+            Level <span id="modal-level" class="text-cyan-400">2</span> — Choose an Upgrade
+          </h2>
+          <p id="lbl-levelup-sub" class="text-xs sm:text-sm text-slate-400 mt-1">Combat is paused. Tap a card to boost your survivor.</p>
+        </div>
+
+        <div id="upgrades-container" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
+          <!-- Upgrade cards generated by script -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Modal -->
+    <div id="pause-modal" class="hidden fixed inset-0 z-30 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="max-w-sm w-full neon-panel rounded-2xl p-6 border border-amber-400/40 text-center">
+        <div id="lbl-pause-badge" class="inline-block px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-extrabold uppercase tracking-widest mb-2">
+          Game Paused
+        </div>
+        <h2 id="lbl-pause-title" class="text-2xl font-black text-white mb-5">COMBAT PAUSED</h2>
+        <div class="flex flex-col gap-3">
+          <button id="btn-resume" type="button" class="arcade-btn w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 text-slate-950 font-black text-sm uppercase tracking-wider">
+            Resume
+          </button>
+          <button id="btn-pause-restart" type="button" class="arcade-btn w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm uppercase tracking-wider border border-slate-600/60">
+            Restart Run
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Start Screen Modal -->
+    <div id="start-modal" class="fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="max-w-xl w-full neon-panel rounded-2xl p-6 sm:p-8 border border-slate-700/80 text-center">
+        <div class="flex items-center justify-center gap-2 mb-3">
+          <span class="px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 text-xs font-black uppercase tracking-widest">
+            MOBILE
+          </span>
+          <button id="btn-start-lang" type="button" class="arcade-btn px-3 py-1 rounded-full bg-slate-800 border border-slate-600 text-xs font-black text-amber-300 hover:text-white">
+            🌐 <span id="start-lang-status">English / Türkçe</span>
+          </button>
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white mb-2">
+          NEON <span class="text-cyan-400">ZOMBIE SHOOTER</span>
+        </h1>
+        <p id="lbl-start-desc" class="text-sm text-slate-300 mb-5 leading-relaxed">
+          Survive escalating zombie waves, collect glowing XP gems, and upgrade your firepower, mobility, and toughness every level.
+        </p>
+        <div class="text-xs font-bold uppercase tracking-widest text-cyan-400/85 mb-5">
+          Created by Kazier_Voit
+        </div>
+
+        <!-- Controls & Enemy Guide -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left mb-6">
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5">
+            <div id="lbl-ctrl-title" class="text-xs font-extrabold uppercase text-cyan-400 mb-1.5">Touchscreen Controls</div>
+            <ul id="lbl-ctrl-list" class="text-xs text-slate-300 space-y-1">
+              <li>• <strong class="text-white">Left Joystick</strong> — Move (auto-targets nearest zombie)</li>
+              <li>• <strong class="text-white">Right Joystick</strong> — Manual 360° Aim & Shoot</li>
+              <li>• <strong class="text-white">NOVA Button</strong> — Blast shockwave</li>
+            </ul>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5">
+            <div id="lbl-enemy-title" class="text-xs font-extrabold uppercase text-rose-400 mb-1.5">Zombie Classes & Bosses</div>
+            <ul id="lbl-enemy-list" class="text-xs text-slate-300 space-y-1">
+              <li>• <strong class="text-emerald-400">Walker</strong> & <strong class="text-amber-400">Runner</strong> — Swarm & lunge</li>
+              <li>• <strong class="text-fuchsia-400">Brute</strong> & <strong class="text-lime-400">Spitter</strong> — Heavy & acid shots</li>
+              <li>• <strong class="text-indigo-400">Phantom</strong> & <strong class="text-rose-400">Boss (Every 5th)</strong> — Phase & mega-boss</li>
+            </ul>
+          </div>
+        </div>
+
+        <button id="btn-start" type="button" class="arcade-btn w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 text-slate-950 font-black text-base uppercase tracking-wider shadow-lg shadow-cyan-500/25">
+          Start Battle
+        </button>
+      </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameover-modal" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="max-w-md w-full neon-panel rounded-2xl p-6 sm:p-7 border border-rose-500/40 text-center">
+        <div id="lbl-go-badge" class="inline-block px-3 py-1 rounded-full bg-rose-500/15 border border-rose-400/30 text-rose-300 text-xs font-extrabold uppercase tracking-widest mb-2">
+          You Were Overrun
+        </div>
+        <h2 id="lbl-go-title" class="text-3xl font-black text-white mb-4">GAME OVER</h2>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6">
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+            <div id="lbl-go-lvl" class="text-[11px] uppercase text-slate-400 font-bold">Level</div>
+            <div id="go-level" class="text-xl font-black text-cyan-400 mt-0.5">1</div>
+          </div>
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+            <div id="lbl-go-wave" class="text-[11px] uppercase text-slate-400 font-bold">Wave</div>
+            <div id="go-wave" class="text-xl font-black text-amber-400 mt-0.5">1</div>
+          </div>
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+            <div id="lbl-go-kills" class="text-[11px] uppercase text-slate-400 font-bold">Kills</div>
+            <div id="go-kills" class="text-xl font-black text-emerald-400 mt-0.5">0</div>
+          </div>
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+            <div id="lbl-go-score" class="text-[11px] uppercase text-slate-400 font-bold">Score</div>
+            <div id="go-score" class="text-xl font-black text-fuchsia-400 mt-0.5">0</div>
+          </div>
+        </div>
+
+        <button id="btn-restart" type="button" class="arcade-btn w-full py-3.5 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 text-slate-950 font-black text-base uppercase tracking-wider shadow-lg shadow-rose-500/25">
+          Play Again
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * NEON ZOMBIE SHOOTER — Architecture & Simulation
+     * =========================================================================
+     */
+
+    // --- 1. Web Audio API Sound Synthesizer ---
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      setMuted(mute) {
+        this.muted = mute;
+      }
+
+      playShoot() {
+        if (this.muted) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(130, now + 0.075);
+
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        } catch (e) {}
+      }
+
+      playHit() {
+        if (this.muted) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(75, now + 0.05);
+
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.055);
+        } catch (e) {}
+      }
+
+      playZombieDie() {
+        if (this.muted) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(150, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.16);
+
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        } catch (e) {}
+      }
+
+      playXpPickup() {
+        if (this.muted) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(680, now);
+          osc.frequency.exponentialRampToValueAtTime(1180, now + 0.08);
+
+          gain.gain.setValueAtTime(0.065, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        } catch (e) {}
+      }
+
+      playLevelUp() {
+        if (this.muted) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+
+        try {
+          const notes = [440, 554.37, 659.25, 880];
+          notes.forEach((freq, idx) => {
+            const now = this.ctx.currentTime + idx * 0.075;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now);
+
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.19);
+          });
+        } catch (e) {}
+      }
+
+      playPlayerHurt() {
+        if (this.muted) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.linearRampToValueAtTime(65, now + 0.18);
+
+          gain.gain.setValueAtTime(0.13, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        } catch (e) {}
+      }
+
+      playGameOver() {
+        if (this.muted) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+
+        try {
+          const notes = [330, 293.66, 246.94, 196];
+          notes.forEach((freq, idx) => {
+            const now = this.ctx.currentTime + idx * 0.14;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now);
+
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.27);
+          });
+        } catch (e) {}
+      }
+
+      playUlt() {
+        if (this.muted) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(120, now);
+          osc.frequency.exponentialRampToValueAtTime(760, now + 0.18);
+          osc.frequency.exponentialRampToValueAtTime(65, now + 0.45);
+
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.48);
+        } catch (e) {}
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // --- 2. Bilingual Localization (English / Turkish) ---
+    let currentLang = 'en';
+
+    const I18N = {
+      en: {
+        lvl: 'LVL',
+        wave: 'Wave',
+        kills: 'Kills',
+        score: 'Score',
+        novaBtn: 'Nova [E]:',
+        ready: 'READY',
+        autoFire: 'Smart Auto-Fire:',
+        on: 'ON',
+        off: 'OFF',
+        soundOn: '🔊 Sound ON',
+        soundOff: '🔇 Sound OFF',
+        pause: 'Pause',
+        levelUpBadge: 'Level Up!',
+        levelUpTitle: 'Level {lvl} — Choose an Upgrade',
+        levelUpSub: 'Combat is paused. Tap a card to boost your survivor.',
+        selectUpgrade: 'Select Upgrade →',
+        pauseBadge: 'Game Paused',
+        pauseTitle: 'COMBAT PAUSED',
+        resume: 'Resume',
+        restartRun: 'Restart Run',
+        startDesc: 'Survive escalating zombie waves, collect glowing XP gems, and upgrade your firepower, mobility, and toughness every level.',
+        ctrlTitle: 'Touchscreen Controls',
+        ctrlList: `
+          <li>• <strong class="text-white">Left Joystick</strong> — Move (auto-targets nearest zombie)</li>
+          <li>• <strong class="text-white">Right Joystick</strong> — Manual 360° Aim & Shoot</li>
+          <li>• <strong class="text-white">NOVA Button</strong> — Blast shockwave</li>
+        `,
+        enemyTitle: 'Zombie Classes & Bosses',
+        enemyList: `
+          <li>• <strong class="text-emerald-400">Walker</strong> & <strong class="text-amber-400">Runner</strong> — Swarm & lunge</li>
+          <li>• <strong class="text-fuchsia-400">Brute</strong> & <strong class="text-lime-400">Spitter</strong> — Heavy & acid shots</li>
+          <li>• <strong class="text-indigo-400">Phantom</strong> & <strong class="text-rose-400">Boss (Every 5th)</strong> — Phase & mega-boss</li>
+        `,
+        startBattle: 'Start Battle',
+        goBadge: 'You Were Overrun',
+        goTitle: 'GAME OVER',
+        goLvl: 'Level',
+        goWave: 'Wave',
+        goKills: 'Kills',
+        goScore: 'Score',
+        playAgain: 'Play Again',
+        waveBanner: 'Wave {w}',
+        bossBanner: 'Wave {w} — BOSS INCOMING!',
+        bossDefeated: 'BOSS DEFEATED!',
+        stickMove: 'MOVE',
+        stickAim: 'AIM / SHOOT',
+        upgrades: {
+          damage_up: { badge: 'FIREPOWER', title: 'Damage Up', desc: 'Increases bullet damage by +30%.' },
+          fire_rate_up: { badge: 'FIREPOWER', title: 'Fire Rate Up', desc: 'Increases firing speed by +22%.' },
+          move_speed_up: { badge: 'MOBILITY', title: 'Move Speed Up', desc: 'Increases movement speed by +16%.' },
+          max_hp_heal: { badge: 'SURVIVAL', title: 'Max HP & Heal', desc: '+25 Max HP and restores +45 HP immediately.' },
+          multishot_spread: { badge: 'ARSENAL', title: 'Multishot / Spread', desc: '+1 extra projectile per shot in a spread fan.' },
+          pierce_bullet_size: { badge: 'ARSENAL', title: 'Piercing / Bullet Size', desc: '+1 target pierce and +25% larger rounds.' },
+          magnet_radius: { badge: 'LOOT', title: 'Magnet Radius', desc: 'Increases XP gem pull radius by +40%.' },
+          ult_overcharge: { badge: 'ULTIMATE', title: 'Nova Cooldown & Power', desc: 'Reduces Nova cooldown by 22% and boosts Nova damage by +35%.' },
+          crit_chance: { badge: 'FIREPOWER', title: 'Critical Rounds', desc: '+18% critical hit chance for 2.0x damage.' }
+        }
+      },
+      tr: {
+        lvl: 'SVY',
+        wave: 'Dalga',
+        kills: 'Leş',
+        score: 'Skor',
+        novaBtn: 'Nova [E]:',
+        ready: 'HAZIR',
+        autoFire: 'Oto-Ateş:',
+        on: 'AÇIK',
+        off: 'KAPALI',
+        soundOn: '🔊 Ses AÇIK',
+        soundOff: '🔇 Ses KAPALI',
+        pause: 'Duraklat',
+        levelUpBadge: 'Seviye Atladın!',
+        levelUpTitle: 'Seviye {lvl} — Bir Geliştirme Seç',
+        levelUpSub: 'Savaş duraklatıldı. Karakterini güçlendirmek için bir karta dokun.',
+        selectUpgrade: 'Geliştirmeyi Seç →',
+        pauseBadge: 'Oyun Duraklatıldı',
+        pauseTitle: 'SAVAŞ DURAKLATILDI',
+        resume: 'Devam Et',
+        restartRun: 'Yeniden Başlat',
+        startDesc: 'Giderek zorlaşan zombi dalgalarına karşı hayatta kal, parlayan XP kristallerini topla ve her seviyede silahını geliştir.',
+        ctrlTitle: 'Dokunmatik Kontroller',
+        ctrlList: `
+          <li>• <strong class="text-white">Sol Joystick</strong> — Hareket (en yakın zombiye oto-nişan)</li>
+          <li>• <strong class="text-white">Sağ Joystick</strong> — Manuel 360° Nişan ve Ateş</li>
+          <li>• <strong class="text-white">NOVA Butonu</strong> — Şok dalgası patlat</li>
+        `,
+        enemyTitle: 'Zombi Türleri ve Bosslar',
+        enemyList: `
+          <li>• <strong class="text-emerald-400">Yürüyen</strong> & <strong class="text-amber-400">Koşucu</strong> — Sürü ve ani saldırı</li>
+          <li>• <strong class="text-fuchsia-400">Dev</strong> & <strong class="text-lime-400">Tüküren</strong> — Ağır zırh ve asit atışı</li>
+          <li>• <strong class="text-indigo-400">Hayalet</strong> & <strong class="text-rose-400">Boss (Her 5. Dalga)</strong> — Hayalet ve mega-boss</li>
+        `,
+        startBattle: 'Savaşa Başla',
+        goBadge: 'Zombiler Seni Alt Etti',
+        goTitle: 'OYUN BİTTİ',
+        goLvl: 'Seviye',
+        goWave: 'Dalga',
+        goKills: 'Leş',
+        goScore: 'Skor',
+        playAgain: 'Tekrar Oyna',
+        waveBanner: 'Dalga {w}',
+        bossBanner: 'Dalga {w} — BOSS GELİYOR!',
+        bossDefeated: 'BOSS YENİLDİ!',
+        stickMove: 'HAREKET',
+        stickAim: 'NİŞAN / ATEŞ',
+        upgrades: {
+          damage_up: { badge: 'ATEŞ GÜCÜ', title: 'Hasar Artışı', desc: 'Mermi hasarını +%30 artırır.' },
+          fire_rate_up: { badge: 'ATEŞ GÜCÜ', title: 'Atış Hızı', desc: 'Ateş etme hızını +%22 artırır.' },
+          move_speed_up: { badge: 'HAREKETLİLİK', title: 'Hareket Hızı', desc: 'Koşma hızını +%16 artırır.' },
+          max_hp_heal: { badge: 'HAYATTA KALMA', title: 'Maks. Can & İyileşme', desc: '+25 Maks. Can verir ve anında +45 Can yeniler.' },
+          multishot_spread: { badge: 'CEPHANELİK', title: 'Çoklu Atış', desc: 'Her atışta yelpaze şeklinde +1 ekstra mermi ateşler.' },
+          pierce_bullet_size: { badge: 'CEPHANELİK', title: 'Delici & Büyük Mermi', desc: '+1 hedef delme ve +%25 daha büyük mermiler.' },
+          magnet_radius: { badge: 'GANİMET', title: 'Mıknatıs Alanı', desc: 'XP kristali çekim mesafesini +%40 artırır.' },
+          ult_overcharge: { badge: 'ULTİ', title: 'Nova Hızı & Gücü', desc: 'Nova bekleme süresini %22 azaltır ve hasarını +%35 artırır.' },
+          crit_chance: { badge: 'ATEŞ GÜCÜ', title: 'Kritik Mermiler', desc: '2.0x hasar için +%18 kritik vuruş şansı.' }
+        }
+      }
+    };
+
+    // --- 2B. Upgrade Pool (9 distinct stat boosts) ---
+    const UPGRADES = [
+      {
+        id: 'damage_up',
+        title: 'Damage Up',
+        badge: 'FIREPOWER',
+        color: 'text-rose-300',
+        desc: 'Increases bullet damage by +30%.',
+        apply(p) {
+          p.damage = Math.round(p.damage * 1.3);
+        }
+      },
+      {
+        id: 'fire_rate_up',
+        title: 'Fire Rate Up',
+        badge: 'FIREPOWER',
+        color: 'text-amber-300',
+        desc: 'Increases firing speed by +22%.',
+        apply(p) {
+          p.fireInterval = Math.max(0.065, p.fireInterval * 0.82);
+        }
+      },
+      {
+        id: 'move_speed_up',
+        title: 'Move Speed Up',
+        badge: 'MOBILITY',
+        color: 'text-emerald-300',
+        desc: 'Increases movement speed by +16%.',
+        apply(p) {
+          p.speed = Math.min(470, p.speed * 1.16);
+        }
+      },
+      {
+        id: 'max_hp_heal',
+        title: 'Max HP & Heal',
+        badge: 'SURVIVAL',
+        color: 'text-pink-300',
+        desc: '+25 Max HP and restores +45 HP immediately.',
+        apply(p) {
+          p.maxHp += 25;
+          p.hp = Math.min(p.maxHp, p.hp + 45);
+        }
+      },
+      {
+        id: 'multishot_spread',
+        title: 'Multishot / Spread',
+        badge: 'ARSENAL',
+        color: 'text-cyan-300',
+        desc: '+1 extra projectile per shot in a spread fan.',
+        apply(p) {
+          p.projectiles += 1;
+          p.spreadAngle = Math.min(0.68, p.spreadAngle + 0.08);
+        }
+      },
+      {
+        id: 'pierce_bullet_size',
+        title: 'Piercing / Bullet Size',
+        badge: 'ARSENAL',
+        color: 'text-violet-300',
+        desc: '+1 target pierce and +25% larger rounds.',
+        apply(p) {
+          p.pierce += 1;
+          p.bulletRadius = Math.min(11, p.bulletRadius * 1.25);
+        }
+      },
+      {
+        id: 'magnet_radius',
+        title: 'Magnet Radius',
+        badge: 'LOOT',
+        color: 'text-lime-300',
+        desc: 'Increases XP gem pull radius by +40%.',
+        apply(p) {
+          p.magnetRadius = Math.min(440, p.magnetRadius * 1.4);
+        }
+      },
+      {
+        id: 'ult_overcharge',
+        title: 'Nova Cooldown & Power',
+        badge: 'ULTIMATE',
+        color: 'text-fuchsia-300',
+        desc: 'Reduces Nova cooldown by 22% and boosts Nova damage by +35%.',
+        apply(p) {
+          p.ultCooldownMax = Math.max(5.5, p.ultCooldownMax * 0.78);
+          p.ultTimer = Math.min(p.ultTimer, p.ultCooldownMax);
+          p.ultDamageMult *= 1.35;
+        }
+      },
+      {
+        id: 'crit_chance',
+        title: 'Critical Rounds',
+        badge: 'FIREPOWER',
+        color: 'text-yellow-300',
+        desc: '+18% critical hit chance for 2.0x damage.',
+        apply(p) {
+          p.critChance = Math.min(0.85, p.critChance + 0.18);
+        }
+      }
+    ];
+
+    // --- 3. DOM Elements ---
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const hudLevel = document.getElementById('hud-level');
+    const hudXpBar = document.getElementById('hud-xp-bar');
+    const hudXpText = document.getElementById('hud-xp-text');
+    const hudHpBar = document.getElementById('hud-hp-bar');
+    const hudHpText = document.getElementById('hud-hp-text');
+    const hudWave = document.getElementById('hud-wave');
+    const hudKills = document.getElementById('hud-kills');
+    const hudScore = document.getElementById('hud-score');
+    const bossHud = document.getElementById('boss-hud');
+    const bossName = document.getElementById('boss-name');
+    const bossHpText = document.getElementById('boss-hp-text');
+    const bossHpBar = document.getElementById('boss-hp-bar');
+    const waveAnnouncement = document.getElementById('wave-announcement');
+
+    const btnUlt = document.getElementById('btn-ult');
+    const ultStatus = document.getElementById('ult-status');
+    const btnTouchUlt = document.getElementById('btn-touch-ult');
+    const touchUltStatus = document.getElementById('touch-ult-status');
+    const btnLang = document.getElementById('btn-lang');
+    const langStatus = document.getElementById('lang-status');
+    const btnStartLang = document.getElementById('btn-start-lang');
+    const startLangStatus = document.getElementById('start-lang-status');
+    const btnAutofire = document.getElementById('btn-autofire');
+    const autofireStatus = document.getElementById('autofire-status');
+    const btnMute = document.getElementById('btn-mute');
+    const muteStatus = document.getElementById('mute-status');
+    const btnPause = document.getElementById('btn-pause');
+
+    const startModal = document.getElementById('start-modal');
+    const pauseModal = document.getElementById('pause-modal');
+    const levelupModal = document.getElementById('levelup-modal');
+    const gameoverModal = document.getElementById('gameover-modal');
+    const upgradesContainer = document.getElementById('upgrades-container');
+    const modalLevel = document.getElementById('modal-level');
+
+    const btnStart = document.getElementById('btn-start');
+    const btnResume = document.getElementById('btn-resume');
+    const btnPauseRestart = document.getElementById('btn-pause-restart');
+    const btnRestart = document.getElementById('btn-restart');
+    const goLevel = document.getElementById('go-level');
+    const goWave = document.getElementById('go-wave');
+    const goKills = document.getElementById('go-kills');
+    const goScore = document.getElementById('go-score');
+
+    // --- 4. Game State & Input ---
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resizeCanvas() {
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(viewW * dpr);
+      canvas.height = Math.floor(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const WORLD_SIZE = 2200;
+
+    const input = {
+      keys: new Set(),
+      mouseX: viewW / 2,
+      mouseY: viewH / 2,
+      mouseDown: false,
+      autoFire: true,
+      touchMoveId: null,
+      touchMoveActive: false,
+      touchMoveDx: 0,
+      touchMoveDy: 0,
+      touchOriginX: 0,
+      touchOriginY: 0,
+      touchCurrentX: 0,
+      touchCurrentY: 0,
+      touchAimId: null,
+      touchAimActive: false,
+      touchAimDx: 0,
+      touchAimDy: 0,
+      touchAimOriginX: 0,
+      touchAimOriginY: 0,
+      touchAimCurrentX: 0,
+      touchAimCurrentY: 0
+    };
+
+    function createInitialState() {
+      return {
+        mode: 'menu', // 'menu' | 'playing' | 'paused' | 'levelup' | 'gameover'
+        time: 0,
+        wave: 1,
+        waveTimer: 0,
+        waveDuration: 18,
+        spawnTimer: 0,
+        kills: 0,
+        score: 0,
+        screenShake: 0,
+        waveBannerTimer: 0,
+        player: {
+          x: WORLD_SIZE / 2,
+          y: WORLD_SIZE / 2,
+          radius: 17,
+          angle: 0,
+          hp: 100,
+          maxHp: 100,
+          speed: 235,
+          fireCooldown: 0,
+          fireInterval: 0.24,
+          damage: 24,
+          bulletRadius: 4.5,
+          projectiles: 1,
+          spreadAngle: 0,
+          pierce: 1,
+          magnetRadius: 125,
+          invulnTimer: 0,
+          hitFlash: 0,
+          recoilOffset: 0,
+          muzzleFlashTimer: 0,
+          walkPhase: 0,
+          isMoving: false,
+          level: 1,
+          xp: 0,
+          xpToNext: 25,
+          critChance: 0.1,
+          ultCooldownMax: 14,
+          ultTimer: 0,
+          ultDamageMult: 1
+        },
+        bullets: [],
+        enemyBullets: [],
+        zombies: [],
+        xpOrbs: [],
+        particles: [],
+        splatters: [],
+        shockwaves: [],
+        floatingTexts: []
+      };
+    }
+
+    let state = createInitialState();
+
+    // --- 5. Controls, Ultimate & Pause Logic ---
+    function triggerUltimate() {
+      if (state.mode !== 'playing') return;
+      const p = state.player;
+      if (p.ultTimer > 0) return;
+
+      p.ultTimer = p.ultCooldownMax;
+      state.screenShake = Math.max(state.screenShake, 14);
+      sound.playUlt();
+
+      const novaRadius = 330;
+      const novaDamage = Math.round((p.damage * 2.4 + 45) * p.ultDamageMult);
+
+      state.shockwaves.push({
+        x: p.x,
+        y: p.y,
+        radius: 18,
+        maxRadius: novaRadius,
+        life: 0.42,
+        maxLife: 0.42
+      });
+
+      // Clear nearby enemy projectiles
+      for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+        const eb = state.enemyBullets[i];
+        if (Math.hypot(eb.x - p.x, eb.y - p.y) <= novaRadius + 30) {
+          spawnParticles(eb.x, eb.y, '#38bdf8', 5, 140);
+          state.enemyBullets.splice(i, 1);
+        }
+      }
+
+      // Damage and blast zombies inside Nova radius
+      for (let j = state.zombies.length - 1; j >= 0; j--) {
+        const z = state.zombies[j];
+        const dx = z.x - p.x;
+        const dy = z.y - p.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        if (dist <= novaRadius + z.radius) {
+          const dmg = z.isBoss ? Math.round(novaDamage * 0.65) : novaDamage;
+          z.hp -= dmg;
+          z.hitFlash = 0.14;
+          const kb = z.isBoss ? 80 : 340;
+          z.knockVx += (dx / dist) * kb;
+          z.knockVy += (dy / dist) * kb;
+          addFloatingText(z.x, z.y - z.radius - 6, `NOVA -${dmg}`, '#e879f9');
+          spawnParticles(z.x, z.y, '#c084fc', 8, 190);
+
+          if (z.hp <= 0) {
+            handleZombieKilled(j);
+          }
+        }
+      }
+
+      syncHud();
+    }
+
+    function togglePause() {
+      if (state.mode === 'playing') {
+        state.mode = 'paused';
+        input.mouseDown = false;
+        pauseModal.classList.remove('hidden');
+      } else if (state.mode === 'paused') {
+        state.mode = 'playing';
+        pauseModal.classList.add('hidden');
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const code = e.code;
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
+        e.preventDefault();
+      }
+      if ((code === 'Escape' || code === 'KeyP') && !e.repeat) {
+        togglePause();
+        return;
+      }
+      if ((code === 'KeyE' || code === 'KeyQ') && !e.repeat) {
+        triggerUltimate();
+        return;
+      }
+      input.keys.add(code);
+    });
+
+    window.addEventListener('keyup', (e) => {
+      input.keys.delete(e.code);
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      input.mouseX = e.clientX;
+      input.mouseY = e.clientY;
+    });
+
+    function getLeftStickBase() {
+      const r = Math.max(54, Math.min(72, Math.min(viewW, viewH) * 0.11));
+      return { x: r + 28, y: viewH - r - 28, r };
+    }
+
+    function getRightStickBase() {
+      const r = Math.max(54, Math.min(72, Math.min(viewW, viewH) * 0.11));
+      return { x: viewW - r - 28, y: viewH - r - 28, r };
+    }
+
+    function beginStickPointer(id, clientX, clientY) {
+      const leftBase = getLeftStickBase();
+      const rightBase = getRightStickBase();
+      const distLeft = Math.hypot(clientX - leftBase.x, clientY - leftBase.y);
+      const distRight = Math.hypot(clientX - rightBase.x, clientY - rightBase.y);
+
+      if ((distLeft <= leftBase.r * 1.9 || clientX < viewW * 0.45) && input.touchMoveId === null) {
+        input.touchMoveId = id;
+        input.touchMoveActive = true;
+        input.touchOriginX = distLeft <= leftBase.r * 1.7 ? leftBase.x : clientX;
+        input.touchOriginY = distLeft <= leftBase.r * 1.7 ? leftBase.y : clientY;
+        updateStickPointer(id, clientX, clientY);
+        return true;
+      }
+
+      if ((distRight <= rightBase.r * 1.9 || clientX >= viewW * 0.45) && input.touchAimId === null) {
+        input.touchAimId = id;
+        input.touchAimActive = true;
+        input.touchAimOriginX = distRight <= rightBase.r * 1.7 ? rightBase.x : clientX;
+        input.touchAimOriginY = distRight <= rightBase.r * 1.7 ? rightBase.y : clientY;
+        updateStickPointer(id, clientX, clientY);
+        return true;
+      }
+      return false;
+    }
+
+    function updateStickPointer(id, clientX, clientY) {
+      const maxR = getLeftStickBase().r;
+      if (id === input.touchMoveId) {
+        const dx = clientX - input.touchOriginX;
+        const dy = clientY - input.touchOriginY;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 4) {
+          const clamped = Math.min(dist, maxR);
+          input.touchCurrentX = input.touchOriginX + (dx / dist) * clamped;
+          input.touchCurrentY = input.touchOriginY + (dy / dist) * clamped;
+          input.touchMoveDx = (dx / dist) * (clamped / maxR);
+          input.touchMoveDy = (dy / dist) * (clamped / maxR);
+        } else {
+          input.touchCurrentX = input.touchOriginX;
+          input.touchCurrentY = input.touchOriginY;
+          input.touchMoveDx = 0;
+          input.touchMoveDy = 0;
+        }
+      } else if (id === input.touchAimId) {
+        const dx = clientX - input.touchAimOriginX;
+        const dy = clientY - input.touchAimOriginY;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 4) {
+          const clamped = Math.min(dist, maxR);
+          input.touchAimCurrentX = input.touchAimOriginX + (dx / dist) * clamped;
+          input.touchAimCurrentY = input.touchAimOriginY + (dy / dist) * clamped;
+          input.touchAimDx = (dx / dist) * (clamped / maxR);
+          input.touchAimDy = (dy / dist) * (clamped / maxR);
+        } else {
+          input.touchAimCurrentX = input.touchAimOriginX;
+          input.touchAimCurrentY = input.touchAimOriginY;
+        }
+        input.mouseX = clientX;
+        input.mouseY = clientY;
+        input.mouseDown = true;
+      }
+    }
+
+    function releaseTouchById(id) {
+      if (id === input.touchMoveId) {
+        input.touchMoveId = null;
+        input.touchMoveActive = false;
+        input.touchMoveDx = 0;
+        input.touchMoveDy = 0;
+      }
+      if (id === input.touchAimId) {
+        input.touchAimId = null;
+        input.touchAimActive = false;
+        input.touchAimDx = 0;
+        input.touchAimDy = 0;
+        input.mouseDown = false;
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (state.mode !== 'playing') return;
+      if (canvas.setPointerCapture) {
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      if (e.pointerType === 'mouse') {
+        const leftBase = getLeftStickBase();
+        const rightBase = getRightStickBase();
+        const nearLeft = Math.hypot(e.clientX - leftBase.x, e.clientY - leftBase.y) <= leftBase.r * 1.6;
+        const nearRight = Math.hypot(e.clientX - rightBase.x, e.clientY - rightBase.y) <= rightBase.r * 1.6;
+        if (nearLeft || nearRight) {
+          beginStickPointer(e.pointerId, e.clientX, e.clientY);
+        } else {
+          input.mouseDown = true;
+          input.mouseX = e.clientX;
+          input.mouseY = e.clientY;
+        }
+      } else {
+        beginStickPointer(e.pointerId, e.clientX, e.clientY);
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (state.mode !== 'playing') return;
+      if (e.pointerId === input.touchMoveId || e.pointerId === input.touchAimId) {
+        updateStickPointer(e.pointerId, e.clientX, e.clientY);
+      } else if (e.pointerType === 'mouse') {
+        input.mouseX = e.clientX;
+        input.mouseY = e.clientY;
+      }
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      releaseTouchById(e.pointerId);
+      if (e.pointerType === 'mouse') {
+        input.mouseDown = false;
+      }
+    });
+
+    canvas.addEventListener('pointercancel', (e) => {
+      releaseTouchById(e.pointerId);
+      if (e.pointerType === 'mouse') {
+        input.mouseDown = false;
+      }
+    });
+
+    btnUlt.addEventListener('click', triggerUltimate);
+    btnTouchUlt.addEventListener('click', triggerUltimate);
+
+    function applyLanguage() {
+      const t = I18N[currentLang];
+      langStatus.textContent = currentLang.toUpperCase();
+      startLangStatus.textContent = currentLang === 'en' ? 'Language: English (TR için tıkla)' : 'Dil: Türkçe (Tap for EN)';
+
+      document.getElementById('lbl-lvl').textContent = t.lvl;
+      document.getElementById('lbl-wave').textContent = t.wave;
+      document.getElementById('lbl-kills').textContent = t.kills;
+      document.getElementById('lbl-score').textContent = t.score;
+      document.getElementById('lbl-nova').textContent = t.novaBtn;
+      document.getElementById('lbl-autofire').textContent = t.autoFire;
+      autofireStatus.textContent = input.autoFire ? t.on : t.off;
+      muteStatus.textContent = sound.muted ? t.soundOff : t.soundOn;
+      btnPause.textContent = t.pause;
+
+      document.getElementById('lbl-levelup-badge').textContent = t.levelUpBadge;
+      document.getElementById('lbl-levelup-title').innerHTML = t.levelUpTitle.replace(
+        '{lvl}',
+        `<span id="modal-level" class="text-cyan-400">${state.player.level}</span>`
+      );
+      document.getElementById('lbl-levelup-sub').textContent = t.levelUpSub;
+
+      document.getElementById('lbl-pause-badge').textContent = t.pauseBadge;
+      document.getElementById('lbl-pause-title').textContent = t.pauseTitle;
+      btnResume.textContent = t.resume;
+      btnPauseRestart.textContent = t.restartRun;
+
+      document.getElementById('lbl-start-desc').textContent = t.startDesc;
+      document.getElementById('lbl-ctrl-title').textContent = t.ctrlTitle;
+      document.getElementById('lbl-ctrl-list').innerHTML = t.ctrlList;
+      document.getElementById('lbl-enemy-title').textContent = t.enemyTitle;
+      document.getElementById('lbl-enemy-list').innerHTML = t.enemyList;
+      btnStart.textContent = t.startBattle;
+
+      document.getElementById('lbl-go-badge').textContent = t.goBadge;
+      document.getElementById('lbl-go-title').textContent = t.goTitle;
+      document.getElementById('lbl-go-lvl').textContent = t.goLvl;
+      document.getElementById('lbl-go-wave').textContent = t.goWave;
+      document.getElementById('lbl-go-kills').textContent = t.goKills;
+      document.getElementById('lbl-go-score').textContent = t.goScore;
+      btnRestart.textContent = t.playAgain;
+
+      syncHud();
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'en' ? 'tr' : 'en';
+      applyLanguage();
+      if (state.mode === 'levelup') {
+        openLevelUpModal();
+      }
+    }
+
+    btnLang.addEventListener('click', toggleLanguage);
+    btnStartLang.addEventListener('click', toggleLanguage);
+
+    btnAutofire.addEventListener('click', () => {
+      const t = I18N[currentLang];
+      input.autoFire = !input.autoFire;
+      autofireStatus.textContent = input.autoFire ? t.on : t.off;
+      autofireStatus.className = input.autoFire ? 'text-emerald-400' : 'text-rose-400';
+    });
+
+    btnMute.addEventListener('click', () => {
+      const t = I18N[currentLang];
+      sound.setMuted(!sound.muted);
+      muteStatus.textContent = sound.muted ? t.soundOff : t.soundOn;
+    });
+
+    btnMute.addEventListener('click', () => {
+      sound.setMuted(!sound.muted);
+      muteStatus.textContent = sound.muted ? '🔇 Sound OFF' : '🔊 Sound ON';
+    });
+
+    btnPause.addEventListener('click', togglePause);
+    btnResume.addEventListener('click', togglePause);
+
+    btnStart.addEventListener('click', startNewGame);
+    btnPauseRestart.addEventListener('click', startNewGame);
+    btnRestart.addEventListener('click', startNewGame);
+
+    function startNewGame() {
+      sound.ensureContext();
+      state = createInitialState();
+      state.mode = 'playing';
+      startModal.classList.add('hidden');
+      pauseModal.classList.add('hidden');
+      gameoverModal.classList.add('hidden');
+      levelupModal.classList.add('hidden');
+      showWaveBanner(1);
+      syncHud();
+    }
+
+    function showWaveBanner(waveNum) {
+      const t = I18N[currentLang];
+      const isBossWave = waveNum % 5 === 0;
+      const template = isBossWave ? t.bossBanner : t.waveBanner;
+      waveAnnouncement.textContent = template.replace('{w}', waveNum);
+      waveAnnouncement.classList.remove('hidden');
+      state.waveBannerTimer = 2.4;
+      if (isBossWave) {
+        spawnBoss(waveNum);
+      }
+    }
+
+    // --- 6. HUD Sync ---
+    function syncHud() {
+      const t = I18N[currentLang];
+      const p = state.player;
+      hudLevel.textContent = p.level;
+      const xpPct = Math.max(0, Math.min(100, (p.xp / p.xpToNext) * 100));
+      hudXpBar.style.width = `${xpPct}%`;
+      hudXpText.textContent = `${Math.floor(p.xp)} / ${p.xpToNext} XP`;
+
+      const hpPct = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100));
+      hudHpBar.style.width = `${hpPct}%`;
+      hudHpText.textContent = `${Math.max(0, Math.ceil(p.hp))}/${p.maxHp}`;
+
+      hudWave.textContent = state.wave;
+      hudKills.textContent = state.kills;
+      hudScore.textContent = state.score;
+
+      if (p.ultTimer <= 0) {
+        ultStatus.textContent = t.ready;
+        ultStatus.className = 'text-emerald-400';
+        btnUlt.classList.add('border-fuchsia-400');
+        touchUltStatus.textContent = t.ready;
+        touchUltStatus.className = 'text-[11px] sm:text-xs font-extrabold text-emerald-400 mt-0.5';
+        btnTouchUlt.classList.add('border-fuchsia-400');
+      } else {
+        ultStatus.textContent = `${p.ultTimer.toFixed(1)}s`;
+        ultStatus.className = 'text-amber-300 tabular-nums';
+        btnUlt.classList.remove('border-fuchsia-400');
+        touchUltStatus.textContent = `${p.ultTimer.toFixed(1)}s`;
+        touchUltStatus.className = 'text-[11px] sm:text-xs font-extrabold text-amber-300 tabular-nums mt-0.5';
+        btnTouchUlt.classList.remove('border-fuchsia-400');
+      }
+
+      const activeBoss = state.zombies.find((z) => z.isBoss);
+      if (activeBoss) {
+        bossHud.classList.remove('hidden');
+        bossName.textContent = activeBoss.bossTitle || `WAVE ${state.wave} OVERLORD`;
+        bossHpText.textContent = `${Math.max(0, Math.ceil(activeBoss.hp))} / ${activeBoss.maxHp}`;
+        const bPct = Math.max(0, Math.min(100, (activeBoss.hp / activeBoss.maxHp) * 100));
+        bossHpBar.style.width = `${bPct}%`;
+      } else {
+        bossHud.classList.add('hidden');
+      }
+    }
+
+    // --- 7. XP & Level-Up Progression ---
+    function gainXp(amount) {
+      const p = state.player;
+      p.xp += amount;
+
+      while (p.xp >= p.xpToNext) {
+        p.xp -= p.xpToNext;
+        p.level += 1;
+        p.xpToNext = Math.round(p.xpToNext * 1.35 + 10);
+        sound.playLevelUp();
+        openLevelUpModal();
+        break;
+      }
+
+      syncHud();
+    }
+
+    function pickRandomUpgrades(count = 3) {
+      const pool = [...UPGRADES];
+      const chosen = [];
+      while (chosen.length < count && pool.length > 0) {
+        const idx = Math.floor(Math.random() * pool.length);
+        chosen.push(pool.splice(idx, 1)[0]);
+      }
+      return chosen;
+    }
+
+    function openLevelUpModal() {
+      const t = I18N[currentLang];
+      state.mode = 'levelup';
+      input.mouseDown = false;
+      const lvlSpan = document.getElementById('modal-level');
+      if (lvlSpan) lvlSpan.textContent = state.player.level;
+      upgradesContainer.innerHTML = '';
+
+      const choices = pickRandomUpgrades(3);
+      for (const upg of choices) {
+        const loc = t.upgrades[upg.id] || upg;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className =
+          'upgrade-card text-left bg-slate-900/90 border border-slate-700/80 rounded-xl p-4 flex flex-col justify-between gap-3 cursor-pointer';
+        card.innerHTML = `
+          <div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider ${upg.color} mb-1">${loc.badge}</div>
+            <div class="text-base sm:text-lg font-black text-white mb-1.5">${loc.title}</div>
+            <div class="text-xs sm:text-sm text-slate-300 leading-relaxed">${loc.desc}</div>
+          </div>
+          <div class="text-xs font-bold text-cyan-400 uppercase tracking-wider pt-1">${t.selectUpgrade}</div>
+        `;
+        card.addEventListener('click', () => {
+          upg.apply(state.player);
+          levelupModal.classList.add('hidden');
+          state.mode = 'playing';
+          syncHud();
+        });
+        upgradesContainer.appendChild(card);
+      }
+
+      levelupModal.classList.remove('hidden');
+    }
+
+    // --- 8. Spawning Entities ---
+    function fireWeapon() {
+      const p = state.player;
+      const count = p.projectiles;
+      const totalSpread = count > 1 ? p.spreadAngle : 0;
+      const barrelLen = p.projectiles >= 3 ? p.radius + 17 : p.radius + 13;
+
+      for (let i = 0; i < count; i++) {
+        let angleOffset = 0;
+        if (count > 1) {
+          angleOffset = -totalSpread / 2 + (totalSpread / (count - 1)) * i;
+        }
+        const angle = p.angle + angleOffset;
+        const speed = 700;
+        const isCrit = Math.random() < p.critChance;
+        const finalDamage = isCrit ? p.damage * 2 : p.damage;
+
+        state.bullets.push({
+          x: p.x + Math.cos(angle) * barrelLen,
+          y: p.y + Math.sin(angle) * barrelLen,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          radius: p.bulletRadius * (isCrit ? 1.2 : 1),
+          damage: finalDamage,
+          isCrit,
+          pierceLeft: p.pierce,
+          hitIds: new Set(),
+          life: 1.35
+        });
+      }
+
+      p.recoilOffset = 6.5;
+      p.muzzleFlashTimer = 0.055;
+      sound.playShoot();
+    }
+
+    function spawnBoss(waveNum) {
+      const p = state.player;
+      const tier = Math.max(1, Math.floor(waveNum / 5));
+      const angle = Math.random() * Math.PI * 2;
+      const dist = Math.max(viewW, viewH) * 0.55 + 80;
+      const x = Math.max(70, Math.min(WORLD_SIZE - 70, p.x + Math.cos(angle) * dist));
+      const y = Math.max(70, Math.min(WORLD_SIZE - 70, p.y + Math.sin(angle) * dist));
+      const maxHp = Math.round(520 * Math.pow(1.45, tier - 1));
+
+      state.zombies.push({
+        id: Math.random(),
+        type: 'boss',
+        isBoss: true,
+        bossTitle: `NECRO-COLOSSUS MK.${tier}`,
+        x,
+        y,
+        vx: 0,
+        vy: 0,
+        knockVx: 0,
+        knockVy: 0,
+        facing: Math.atan2(p.y - y, p.x - x),
+        walkPhase: 0,
+        lungeTimer: 0,
+        attackCooldown: 2.2,
+        phaseTimer: 0,
+        radius: 38,
+        speed: 74 + Math.min(35, tier * 6),
+        hp: maxHp,
+        maxHp,
+        contactDamage: 28 + tier * 6,
+        xpValue: 110 * tier,
+        scoreValue: 350 * tier,
+        color: '#f43f5e',
+        hitFlash: 0
+      });
+      syncHud();
+    }
+
+    function spawnZombie() {
+      const p = state.player;
+      const w = state.wave;
+
+      const roll = Math.random();
+      let type = 'walker';
+      if (w >= 4 && roll < 0.16) {
+        type = 'phantom';
+      } else if (w >= 3 && roll < 0.34) {
+        type = 'spitter';
+      } else if (w >= 2 && roll < 0.56) {
+        type = 'runner';
+      } else if (w >= 3 && roll > 0.82) {
+        type = 'brute';
+      }
+
+      const angle = Math.random() * Math.PI * 2;
+      const spawnDist = Math.max(viewW, viewH) * 0.58 + 60;
+      let x = p.x + Math.cos(angle) * spawnDist;
+      let y = p.y + Math.sin(angle) * spawnDist;
+      x = Math.max(40, Math.min(WORLD_SIZE - 40, x));
+      y = Math.max(40, Math.min(WORLD_SIZE - 40, y));
+
+      const waveHpScale = 1 + (w - 1) * 0.22;
+      const waveSpeedScale = 1 + Math.min(0.45, (w - 1) * 0.04);
+
+      if (type === 'walker') {
+        state.zombies.push({
+          id: Math.random(),
+          type,
+          x,
+          y,
+          vx: 0,
+          vy: 0,
+          knockVx: 0,
+          knockVy: 0,
+          facing: Math.atan2(p.y - y, p.x - x),
+          walkPhase: Math.random() * Math.PI * 2,
+          lungeTimer: 0,
+          attackCooldown: 1.5,
+          radius: 16,
+          speed: 88 * waveSpeedScale,
+          hp: Math.round(36 * waveHpScale),
+          maxHp: Math.round(36 * waveHpScale),
+          contactDamage: 12 + Math.floor(w * 1.5),
+          xpValue: 10,
+          scoreValue: 15,
+          color: '#22c55e',
+          hitFlash: 0
+        });
+      } else if (type === 'runner') {
+        state.zombies.push({
+          id: Math.random(),
+          type,
+          x,
+          y,
+          vx: 0,
+          vy: 0,
+          knockVx: 0,
+          knockVy: 0,
+          facing: Math.atan2(p.y - y, p.x - x),
+          walkPhase: Math.random() * Math.PI * 2,
+          lungeTimer: 0,
+          attackCooldown: 1.5,
+          radius: 13.5,
+          speed: 154 * waveSpeedScale,
+          hp: Math.round(22 * waveHpScale),
+          maxHp: Math.round(22 * waveHpScale),
+          contactDamage: 9 + Math.floor(w * 1.2),
+          xpValue: 14,
+          scoreValue: 25,
+          color: '#f59e0b',
+          hitFlash: 0
+        });
+      } else if (type === 'spitter') {
+        state.zombies.push({
+          id: Math.random(),
+          type,
+          x,
+          y,
+          vx: 0,
+          vy: 0,
+          knockVx: 0,
+          knockVy: 0,
+          facing: Math.atan2(p.y - y, p.x - x),
+          walkPhase: Math.random() * Math.PI * 2,
+          lungeTimer: 0,
+          attackCooldown: 1.8 + Math.random() * 0.8,
+          radius: 15,
+          speed: 78 * waveSpeedScale,
+          hp: Math.round(32 * waveHpScale),
+          maxHp: Math.round(32 * waveHpScale),
+          contactDamage: 10 + Math.floor(w * 1.2),
+          xpValue: 18,
+          scoreValue: 35,
+          color: '#84cc16',
+          hitFlash: 0
+        });
+      } else if (type === 'phantom') {
+        state.zombies.push({
+          id: Math.random(),
+          type,
+          x,
+          y,
+          vx: 0,
+          vy: 0,
+          knockVx: 0,
+          knockVy: 0,
+          facing: Math.atan2(p.y - y, p.x - x),
+          walkPhase: Math.random() * Math.PI * 2,
+          lungeTimer: 0,
+          phaseTimer: Math.random() * Math.PI * 2,
+          radius: 14.5,
+          speed: 128 * waveSpeedScale,
+          hp: Math.round(30 * waveHpScale),
+          maxHp: Math.round(30 * waveHpScale),
+          contactDamage: 14 + Math.floor(w * 1.4),
+          xpValue: 22,
+          scoreValue: 45,
+          color: '#818cf8',
+          hitFlash: 0
+        });
+      } else {
+        state.zombies.push({
+          id: Math.random(),
+          type,
+          x,
+          y,
+          vx: 0,
+          vy: 0,
+          knockVx: 0,
+          knockVy: 0,
+          facing: Math.atan2(p.y - y, p.x - x),
+          walkPhase: Math.random() * Math.PI * 2,
+          lungeTimer: 0,
+          attackCooldown: 2.0,
+          radius: 25,
+          speed: 58 * waveSpeedScale,
+          hp: Math.round(115 * waveHpScale),
+          maxHp: Math.round(115 * waveHpScale),
+          contactDamage: 24 + Math.floor(w * 2.5),
+          xpValue: 32,
+          scoreValue: 65,
+          color: '#d946ef',
+          hitFlash: 0
+        });
+      }
+    }
+
+    function handleZombieKilled(index) {
+      const z = state.zombies[index];
+      sound.playZombieDie();
+      state.kills += 1;
+      state.score += z.scoreValue * state.wave;
+      const scale = z.isBoss ? 2.4 : z.type === 'brute' ? 1.55 : z.type === 'runner' ? 0.9 : 1.05;
+      spawnSplatter(z.x, z.y, z.color, scale);
+
+      if (z.isBoss) {
+        for (let k = 0; k < 6; k++) {
+          spawnXpOrb(z.x, z.y, Math.max(15, Math.round(z.xpValue / 6)));
+        }
+        state.screenShake = Math.max(state.screenShake, 14);
+        addFloatingText(z.x, z.y - 24, I18N[currentLang].bossDefeated, '#fb7185');
+      } else {
+        spawnXpOrb(z.x, z.y, z.xpValue);
+        if (z.type === 'brute') {
+          state.screenShake = Math.max(state.screenShake, 6);
+        }
+      }
+
+      spawnParticles(z.x, z.y, z.color, z.isBoss ? 38 : z.type === 'brute' ? 22 : 13, 240);
+      state.zombies.splice(index, 1);
+      syncHud();
+    }
+
+    function spawnSplatter(x, y, color, radiusScale = 1) {
+      const blobs = [];
+      const count = Math.round(5 * radiusScale);
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const dist = Math.random() * 14 * radiusScale;
+        blobs.push({
+          ox: Math.cos(ang) * dist,
+          oy: Math.sin(ang) * dist,
+          r: (3 + Math.random() * 6) * radiusScale
+        });
+      }
+      state.splatters.push({
+        x,
+        y,
+        color,
+        blobs,
+        alpha: 0.28,
+        life: 9.0
+      });
+    }
+
+    function spawnXpOrb(x, y, value) {
+      state.xpOrbs.push({
+        x: x + (Math.random() - 0.5) * 14,
+        y: y + (Math.random() - 0.5) * 14,
+        vx: (Math.random() - 0.5) * 70,
+        vy: (Math.random() - 0.5) * 70,
+        radius: value >= 25 ? 8 : 6,
+        value,
+        magnetized: false
+      });
+    }
+
+    function spawnParticles(x, y, color, count = 8, speedMax = 180) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 30 + Math.random() * speedMax;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          radius: 2 + Math.random() * 3,
+          color,
+          life: 0.25 + Math.random() * 0.25,
+          maxLife: 0.5
+        });
+      }
+    }
+
+    function addFloatingText(x, y, text, color = '#ffffff') {
+      if (state.floatingTexts.length > 45) {
+        state.floatingTexts.shift();
+      }
+      state.floatingTexts.push({
+        x: x + (Math.random() - 0.5) * 14,
+        y,
+        vy: -42,
+        text,
+        color,
+        life: 0.65
+      });
+    }
+
+    // --- 9. Simulation Update ---
+    function update(dt) {
+      if (state.mode !== 'playing') return;
+
+      state.time += dt;
+      const p = state.player;
+
+      if (p.ultTimer > 0) {
+        p.ultTimer = Math.max(0, p.ultTimer - dt);
+      }
+
+      if (state.screenShake > 0) {
+        state.screenShake = Math.max(0, state.screenShake - dt * 28);
+      }
+
+      if (state.waveBannerTimer > 0) {
+        state.waveBannerTimer -= dt;
+        if (state.waveBannerTimer <= 0) {
+          waveAnnouncement.classList.add('hidden');
+        }
+      }
+
+      state.waveTimer += dt;
+      if (state.waveTimer >= state.waveDuration) {
+        state.waveTimer = 0;
+        state.wave += 1;
+        showWaveBanner(state.wave);
+        syncHud();
+      }
+
+      const spawnInterval = Math.max(0.24, 1.05 - (state.wave - 1) * 0.08);
+      state.spawnTimer += dt;
+      while (state.spawnTimer >= spawnInterval && state.zombies.length < 140) {
+        state.spawnTimer -= spawnInterval;
+        spawnZombie();
+      }
+
+      // Player movement & walk cycle
+      let moveX = input.touchMoveDx;
+      let moveY = input.touchMoveDy;
+
+      if (input.keys.has('KeyW') || input.keys.has('ArrowUp')) moveY -= 1;
+      if (input.keys.has('KeyS') || input.keys.has('ArrowDown')) moveY += 1;
+      if (input.keys.has('KeyA') || input.keys.has('ArrowLeft')) moveX -= 1;
+      if (input.keys.has('KeyD') || input.keys.has('ArrowRight')) moveX += 1;
+
+      const moveLen = Math.hypot(moveX, moveY);
+      if (moveLen > 1) {
+        moveX /= moveLen;
+        moveY /= moveLen;
+      }
+
+      p.isMoving = moveLen > 0.05;
+      if (p.isMoving) {
+        p.walkPhase += dt * (p.speed * 0.048);
+      }
+
+      p.x += moveX * p.speed * dt;
+      p.y += moveY * p.speed * dt;
+      p.x = Math.max(p.radius + 16, Math.min(WORLD_SIZE - p.radius - 16, p.x));
+      p.y = Math.max(p.radius + 16, Math.min(WORLD_SIZE - p.radius - 16, p.y));
+
+      const camX = p.x - viewW / 2;
+      const camY = p.y - viewH / 2;
+
+      let hasTargetInRange = false;
+      if (input.touchAimActive && (Math.abs(input.touchAimDx) > 0.08 || Math.abs(input.touchAimDy) > 0.08)) {
+        // Right-hand twin-stick touch aiming
+        p.angle = Math.atan2(input.touchAimDy, input.touchAimDx);
+        hasTargetInRange = true;
+      } else if (input.autoFire && !input.mouseDown) {
+        // Smart auto-aim only targets zombies currently visible on screen
+        const halfW = viewW * 0.48;
+        const halfH = viewH * 0.48;
+        let nearest = null;
+        let bestDist = Infinity;
+        for (const z of state.zombies) {
+          const dx = z.x - p.x;
+          const dy = z.y - p.y;
+          if (Math.abs(dx) <= halfW && Math.abs(dy) <= halfH) {
+            const d = Math.hypot(dx, dy);
+            if (d < bestDist) {
+              bestDist = d;
+              nearest = z;
+            }
+          }
+        }
+        if (nearest) {
+          p.angle = Math.atan2(nearest.y - p.y, nearest.x - p.x);
+          hasTargetInRange = true;
+        } else if (p.isMoving) {
+          p.angle = Math.atan2(moveY, moveX);
+        }
+      } else {
+        const aimWorldX = input.mouseX + camX;
+        const aimWorldY = input.mouseY + camY;
+        p.angle = Math.atan2(aimWorldY - p.y, aimWorldX - p.x);
+        hasTargetInRange = true;
+      }
+
+      if (p.fireCooldown > 0) p.fireCooldown -= dt;
+      if (p.invulnTimer > 0) p.invulnTimer -= dt;
+      if (p.hitFlash > 0) p.hitFlash -= dt;
+      if (p.muzzleFlashTimer > 0) p.muzzleFlashTimer -= dt;
+      if (p.recoilOffset > 0) p.recoilOffset = Math.max(0, p.recoilOffset - dt * 36);
+
+      const wantsToShoot =
+        input.mouseDown ||
+        input.touchAimActive ||
+        input.keys.has('Space') ||
+        (input.autoFire && hasTargetInRange);
+      if (wantsToShoot && p.fireCooldown <= 0) {
+        fireWeapon();
+        p.fireCooldown = p.fireInterval;
+      }
+
+      // Active shockwaves
+      for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+        const sw = state.shockwaves[i];
+        sw.life -= dt;
+        const progress = 1 - Math.max(0, sw.life / sw.maxLife);
+        sw.radius = 18 + (sw.maxRadius - 18) * progress;
+        if (sw.life <= 0) {
+          state.shockwaves.splice(i, 1);
+        }
+      }
+
+      // Bullets & zombie collisions
+      for (let i = state.bullets.length - 1; i >= 0; i--) {
+        const b = state.bullets[i];
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.life -= dt;
+
+        if (b.life <= 0 || b.x < 0 || b.x > WORLD_SIZE || b.y < 0 || b.y > WORLD_SIZE) {
+          state.bullets.splice(i, 1);
+          continue;
+        }
+
+        for (let j = state.zombies.length - 1; j >= 0; j--) {
+          const z = state.zombies[j];
+          if (b.hitIds.has(z.id)) continue;
+
+          const dist = Math.hypot(b.x - z.x, b.y - z.y);
+          if (dist < b.radius + z.radius) {
+            b.hitIds.add(z.id);
+            z.hp -= b.damage;
+            z.hitFlash = 0.09;
+
+            const bSpeed = Math.hypot(b.vx, b.vy) || 1;
+            const kbForce = z.isBoss ? 25 : z.type === 'brute' ? 75 : 165;
+            z.knockVx += (b.vx / bSpeed) * kbForce;
+            z.knockVy += (b.vy / bSpeed) * kbForce;
+
+            spawnParticles(b.x, b.y, z.color, 5, 130);
+            addFloatingText(
+              z.x,
+              z.y - z.radius - 4,
+              b.isCrit ? `CRIT -${b.damage}!` : `-${b.damage}`,
+              b.isCrit ? '#fb923c' : '#fde047'
+            );
+
+            if (z.hp <= 0) {
+              handleZombieKilled(j);
+            } else {
+              sound.playHit();
+            }
+
+            b.pierceLeft -= 1;
+            if (b.pierceLeft <= 0) {
+              state.bullets.splice(i, 1);
+              break;
+            }
+          }
+        }
+      }
+
+      // Enemy projectiles (Spitter acid & Boss radial orbs)
+      for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+        const eb = state.enemyBullets[i];
+        eb.x += eb.vx * dt;
+        eb.y += eb.vy * dt;
+        eb.life -= dt;
+
+        if (eb.life <= 0 || eb.x < 0 || eb.x > WORLD_SIZE || eb.y < 0 || eb.y > WORLD_SIZE) {
+          state.enemyBullets.splice(i, 1);
+          continue;
+        }
+
+        const pDist = Math.hypot(eb.x - p.x, eb.y - p.y);
+        if (pDist < eb.radius + p.radius) {
+          spawnParticles(eb.x, eb.y, eb.color, 8, 150);
+          state.enemyBullets.splice(i, 1);
+
+          if (p.invulnTimer <= 0) {
+            p.hp -= eb.damage;
+            p.invulnTimer = 0.5;
+            p.hitFlash = 0.16;
+            state.screenShake = 8;
+            sound.playPlayerHurt();
+            addFloatingText(p.x, p.y - 24, `-${eb.damage}`, '#fb7185');
+            syncHud();
+
+            if (p.hp <= 0) {
+              p.hp = 0;
+              state.mode = 'gameover';
+              sound.playGameOver();
+              goLevel.textContent = p.level;
+              goWave.textContent = state.wave;
+              goKills.textContent = state.kills;
+              goScore.textContent = state.score;
+              gameoverModal.classList.remove('hidden');
+              return;
+            }
+          }
+        }
+      }
+
+      // Zombies movement, animations & contact damage
+      for (let i = 0; i < state.zombies.length; i++) {
+        const z = state.zombies[i];
+        if (z.hitFlash > 0) z.hitFlash -= dt;
+        if (z.lungeTimer > 0) z.lungeTimer = Math.max(0, z.lungeTimer - dt);
+        if (z.phaseTimer !== undefined) z.phaseTimer += dt * 3.2;
+
+        const dx = p.x - z.x;
+        const dy = p.y - z.y;
+        const dist = Math.hypot(dx, dy) || 1;
+
+        z.facing = Math.atan2(dy, dx);
+        const gaitRate = z.type === 'runner' ? 0.075 : z.type === 'brute' || z.isBoss ? 0.042 : 0.055;
+        z.walkPhase += dt * (z.speed * gaitRate);
+
+        const lungeBoost = z.type === 'runner' && z.lungeTimer > 0 ? 1.38 : 1.0;
+        if (z.type === 'runner' && dist < 155 && dist > 32 && z.lungeTimer <= 0 && Math.random() < dt * 2.2) {
+          z.lungeTimer = 0.35;
+        }
+
+        // Spitter keeps mid-range and fires acid globules
+        if (z.type === 'spitter') {
+          z.attackCooldown -= dt;
+          const desiredDist = 230;
+          const moveFactor = dist > desiredDist ? 1 : dist < desiredDist - 50 ? -0.55 : 0.25;
+          const perpX = (-dy / dist) * 0.45;
+          const perpY = (dx / dist) * 0.45;
+          z.vx = ((dx / dist) * moveFactor + perpX) * z.speed;
+          z.vy = ((dy / dist) * moveFactor + perpY) * z.speed;
+
+          if (z.attackCooldown <= 0 && dist < 520) {
+            z.attackCooldown = 2.1;
+            const projSpeed = 300;
+            state.enemyBullets.push({
+              x: z.x + (dx / dist) * (z.radius + 6),
+              y: z.y + (dy / dist) * (z.radius + 6),
+              vx: (dx / dist) * projSpeed,
+              vy: (dy / dist) * projSpeed,
+              radius: 6.5,
+              damage: 11 + Math.floor(state.wave * 1.3),
+              color: '#a3e635',
+              life: 2.2
+            });
+          }
+        } else if (z.isBoss) {
+          z.vx = (dx / dist) * z.speed;
+          z.vy = (dy / dist) * z.speed;
+          z.attackCooldown -= dt;
+          if (z.attackCooldown <= 0 && dist < 620) {
+            z.attackCooldown = 2.6;
+            const bolts = 8;
+            for (let bIdx = 0; bIdx < bolts; bIdx++) {
+              const ang = z.facing + ((Math.PI * 2) / bolts) * bIdx;
+              state.enemyBullets.push({
+                x: z.x + Math.cos(ang) * (z.radius + 6),
+                y: z.y + Math.sin(ang) * (z.radius + 6),
+                vx: Math.cos(ang) * 265,
+                vy: Math.sin(ang) * 265,
+                radius: 7.5,
+                damage: 15 + Math.floor(state.wave * 1.5),
+                color: '#fb7185',
+                life: 2.6
+              });
+            }
+          }
+        } else {
+          z.vx = (dx / dist) * z.speed * lungeBoost;
+          z.vy = (dy / dist) * z.speed * lungeBoost;
+        }
+
+        for (let k = i + 1; k < state.zombies.length; k++) {
+          const other = state.zombies[k];
+          const sdx = z.x - other.x;
+          const sdy = z.y - other.y;
+          const sdist = Math.hypot(sdx, sdy);
+          const minSep = z.radius + other.radius;
+          if (sdist > 0 && sdist < minSep) {
+            const push = ((minSep - sdist) / minSep) * 70 * dt;
+            const nx = sdx / sdist;
+            const ny = sdy / sdist;
+            z.x += nx * push;
+            z.y += ny * push;
+            other.x -= nx * push;
+            other.y -= ny * push;
+          }
+        }
+
+        z.x += (z.vx + z.knockVx) * dt;
+        z.y += (z.vy + z.knockVy) * dt;
+        z.knockVx *= Math.pow(0.001, dt);
+        z.knockVy *= Math.pow(0.001, dt);
+
+        const playerDist = Math.hypot(p.x - z.x, p.y - z.y);
+        if (playerDist < p.radius + z.radius) {
+          const pushX = ((z.x - p.x) / (playerDist || 1)) * 120;
+          const pushY = ((z.y - p.y) / (playerDist || 1)) * 120;
+          z.knockVx += pushX;
+          z.knockVy += pushY;
+          z.lungeTimer = 0.25;
+
+          if (p.invulnTimer <= 0) {
+            p.hp -= z.contactDamage;
+            p.invulnTimer = 0.55;
+            p.hitFlash = 0.16;
+            state.screenShake = 9;
+            sound.playPlayerHurt();
+            spawnParticles(p.x, p.y, '#fb7185', 12, 190);
+            addFloatingText(p.x, p.y - 24, `-${z.contactDamage}`, '#fb7185');
+            syncHud();
+
+            if (p.hp <= 0) {
+              p.hp = 0;
+              state.mode = 'gameover';
+              sound.playGameOver();
+              goLevel.textContent = p.level;
+              goWave.textContent = state.wave;
+              goKills.textContent = state.kills;
+              goScore.textContent = state.score;
+              gameoverModal.classList.remove('hidden');
+              return;
+            }
+          }
+        }
+      }
+
+      // XP Gems magnetization
+      for (let i = state.xpOrbs.length - 1; i >= 0; i--) {
+        const orb = state.xpOrbs[i];
+        const dx = p.x - orb.x;
+        const dy = p.y - orb.y;
+        const dist = Math.hypot(dx, dy) || 1;
+
+        if (dist < p.magnetRadius) {
+          orb.magnetized = true;
+        }
+
+        if (orb.magnetized) {
+          const pullSpeed = 460 + (p.magnetRadius - dist) * 1.4;
+          orb.x += (dx / dist) * pullSpeed * dt;
+          orb.y += (dy / dist) * pullSpeed * dt;
+        } else {
+          orb.x += orb.vx * dt;
+          orb.y += orb.vy * dt;
+          orb.vx *= Math.pow(0.02, dt);
+          orb.vy *= Math.pow(0.02, dt);
+        }
+
+        if (dist < p.radius + orb.radius + 6) {
+          sound.playXpPickup();
+          state.score += orb.value * 2;
+          spawnParticles(orb.x, orb.y, '#38bdf8', 5, 100);
+          gainXp(orb.value);
+          state.xpOrbs.splice(i, 1);
+        }
+      }
+
+      // Splatters fade
+      for (let i = state.splatters.length - 1; i >= 0; i--) {
+        const sp = state.splatters[i];
+        sp.life -= dt;
+        if (sp.life <= 1.5) {
+          sp.alpha = Math.max(0, (sp.life / 1.5) * 0.28);
+        }
+        if (sp.life <= 0) {
+          state.splatters.splice(i, 1);
+        }
+      }
+
+      // Particles & floating text
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vx *= Math.pow(0.05, dt);
+        pt.vy *= Math.pow(0.05, dt);
+        pt.life -= dt;
+        if (pt.life <= 0) {
+          state.particles.splice(i, 1);
+        }
+      }
+
+      // Всплывающий текст урона
+      for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatingTexts[i];
+        ft.y += ft.vy * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) {
+          state.floatingTexts.splice(i, 1);
+        }
+      }
+    }
+
+    // --- 10. Detailed Top-Down 2D Models & Scene Rendering ---
+    function drawPlayerModel(p) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(2, 6, p.radius * 1.15, p.radius * 0.9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const blinkSkip = p.invulnTimer > 0 && Math.floor(p.invulnTimer * 20) % 2 === 0;
+      if (blinkSkip) {
+        ctx.restore();
+        return;
+      }
+
+      // Animated walking legs/boots (oriented along movement or aim)
+      const legStride = p.isMoving ? Math.sin(p.walkPhase) * 7.5 : 0;
+      ctx.save();
+      ctx.rotate(p.angle);
+
+      // Left and right boots stepping forward/backward
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-5 + legStride, -11, 10, 6, 3);
+      ctx.roundRect(-5 - legStride, 5, 10, 6, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rear & front arms holding firearm with recoil
+      const recoil = p.recoilOffset;
+      const isFlash = p.hitFlash > 0;
+
+      // Weapon type visual scales with upgrades: pistol -> rifle -> heavy shotgun/carbine
+      const isShotgun = p.projectiles >= 3;
+      const isRifle = p.projectiles === 2 || p.damage >= 35;
+
+      // Support arm
+      ctx.fillStyle = isFlash ? '#fda4af' : '#0284c7';
+      ctx.beginPath();
+      ctx.roundRect(4 - recoil * 0.6, -12, 13, 6.5, 3);
+      ctx.fill();
+
+      // Firearm body & barrel
+      ctx.save();
+      ctx.translate(-recoil, 0);
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.4;
+
+      if (isShotgun) {
+        // Wide tactical shotgun barrel & pump
+        ctx.fillRect(8, -4.5, 18, 9);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(12, -5.5, 7, 11);
+      } else if (isRifle) {
+        // Assault rifle with extended barrel & scope rail
+        ctx.fillRect(7, -3.2, 20, 6.4);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(10, -2, 8, 4);
+      } else {
+        // Sidearm / SMG
+        ctx.fillRect(8, -3, 14, 6);
+      }
+      ctx.strokeRect(8, -3.5, isShotgun ? 18 : isRifle ? 19 : 14, isShotgun ? 7 : 6);
+
+      // Muzzle flash
+      if (p.muzzleFlashTimer > 0) {
+        const muzzleX = isShotgun ? 27 : isRifle ? 28 : 23;
+        ctx.fillStyle = '#fef08a';
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.moveTo(muzzleX, 0);
+        ctx.lineTo(muzzleX + 12, -7);
+        ctx.lineTo(muzzleX + 8, 0);
+        ctx.lineTo(muzzleX + 12, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+      ctx.restore();
+
+      // Player torso / tactical vest
+      ctx.fillStyle = isFlash ? '#fda4af' : '#0ea5e9';
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.radius * 0.85, p.radius * 1.05, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Armor chest plate detail
+      ctx.fillStyle = isFlash ? '#ffe4e6' : '#0369a1';
+      ctx.beginPath();
+      ctx.roundRect(-5, -9, 10, 18, 3);
+      ctx.fill();
+
+      // Helmet / Head
+      ctx.fillStyle = isFlash ? '#ffffff' : '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(2, 0, p.radius * 0.52, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tactical visor
+      ctx.fillStyle = '#22d3ee';
+      ctx.beginPath();
+      ctx.arc(6.5, 0, p.radius * 0.34, -0.75, 0.75);
+      ctx.fill();
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    function drawZombieModel(z) {
+      ctx.save();
+      ctx.translate(z.x, z.y);
+
+      if (z.type === 'phantom') {
+        const pulse = 0.45 + 0.35 * Math.sin(z.phaseTimer || 0);
+        ctx.globalAlpha = pulse;
+      }
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(2, 6, z.radius * 1.15, z.radius * 0.85, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Boss aura ring
+      if (z.isBoss) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, z.radius + 7 + Math.sin(state.time * 6) * 2.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.rotate(z.facing);
+
+      const isFlash = z.hitFlash > 0;
+      const stride = Math.sin(z.walkPhase) * (z.isBoss ? 10 : z.type === 'brute' ? 8 : 6.5);
+      const lungeReach = z.lungeTimer > 0 ? 7 : 0;
+
+      // Shambling feet
+      ctx.fillStyle = isFlash ? '#ffffff' : '#1e293b';
+      ctx.beginPath();
+      ctx.ellipse(stride * 0.6, -z.radius * 0.55, z.radius * 0.42, z.radius * 0.24, 0, 0, Math.PI * 2);
+      ctx.ellipse(-stride * 0.6, z.radius * 0.55, z.radius * 0.42, z.radius * 0.24, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Outstretched zombie claws / arms
+      const armReach = z.radius * 0.95 + lungeReach;
+      const armSwing = Math.cos(z.walkPhase) * (z.isBoss ? 5 : 3.5);
+      ctx.strokeStyle = isFlash ? '#ffffff' : z.color;
+      ctx.lineWidth = z.isBoss ? 7 : z.type === 'brute' ? 6 : 3.8;
+      ctx.lineCap = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(z.radius * 0.2, -z.radius * 0.72);
+      ctx.lineTo(armReach, -z.radius * 0.52 + armSwing);
+      ctx.moveTo(z.radius * 0.2, z.radius * 0.72);
+      ctx.lineTo(armReach, z.radius * 0.52 - armSwing);
+      ctx.stroke();
+
+      // Torso / body
+      ctx.fillStyle = isFlash ? '#ffffff' : z.color;
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.75)';
+      ctx.lineWidth = z.isBoss ? 3 : 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, z.radius * 0.92, z.radius * 1.02, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Type-specific model details
+      if (z.isBoss) {
+        // Crown / carapace plates on boss
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.moveTo(8, -14);
+        ctx.lineTo(22, -8);
+        ctx.lineTo(14, 0);
+        ctx.lineTo(22, 8);
+        ctx.lineTo(8, 14);
+        ctx.closePath();
+        ctx.fill();
+      } else if (z.type === 'spitter') {
+        // Glowing acid sac on back
+        ctx.fillStyle = '#bef264';
+        ctx.beginPath();
+        ctx.arc(-4, 0, z.radius * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (z.type === 'brute') {
+        // Shoulder plates
+        ctx.fillStyle = '#86198f';
+        ctx.beginPath();
+        ctx.arc(2, -z.radius * 0.75, 7, 0, Math.PI * 2);
+        ctx.arc(2, z.radius * 0.75, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Head & glowing eyes
+      ctx.fillStyle = isFlash ? '#ffffff' : '#0f172a';
+      ctx.beginPath();
+      ctx.arc(z.radius * 0.25, 0, z.radius * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = z.isBoss ? '#fef08a' : z.type === 'runner' ? '#fef08a' : '#ff4d6d';
+      ctx.beginPath();
+      ctx.arc(z.radius * 0.56, -z.radius * 0.22, z.isBoss ? 3.5 : 2.3, 0, Math.PI * 2);
+      ctx.arc(z.radius * 0.56, z.radius * 0.22, z.isBoss ? 3.5 : 2.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+      ctx.restore();
+
+      // Mini health bar for damaged non-boss zombies
+      if (!z.isBoss && z.hp < z.maxHp) {
+        const bw = z.radius * 1.6;
+        const bh = 4;
+        const bx = z.x - bw / 2;
+        const by = z.y - z.radius - 11;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.fillStyle = z.color;
+        ctx.fillRect(bx, by, bw * Math.max(0, z.hp / z.maxHp), bh);
+      }
+    }
+
+    function render() {
+      ctx.save();
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      const p = state.player;
+      let shakeX = 0;
+      let shakeY = 0;
+      if (state.screenShake > 0) {
+        shakeX = (Math.random() - 0.5) * state.screenShake;
+        shakeY = (Math.random() - 0.5) * state.screenShake;
+      }
+
+      const camX = p.x - viewW / 2 + shakeX;
+      const camY = p.y - viewH / 2 + shakeY;
+
+      ctx.save();
+      ctx.translate(-camX, -camY);
+
+      // Arena floor & grid
+      ctx.fillStyle = '#0d1424';
+      ctx.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+
+      const gridSize = 64;
+      const startCol = Math.max(0, Math.floor(camX / gridSize));
+      const endCol = Math.min(Math.ceil(WORLD_SIZE / gridSize), Math.ceil((camX + viewW) / gridSize));
+      const startRow = Math.max(0, Math.floor(camY / gridSize));
+      const endRow = Math.min(Math.ceil(WORLD_SIZE / gridSize), Math.ceil((camY + viewH) / gridSize));
+
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.28)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let c = startCol; c <= endCol; c++) {
+        const gx = c * gridSize;
+        ctx.moveTo(gx, Math.max(0, camY));
+        ctx.lineTo(gx, Math.min(WORLD_SIZE, camY + viewH));
+      }
+      for (let r = startRow; r <= endRow; r++) {
+        const gy = r * gridSize;
+        ctx.moveTo(Math.max(0, camX), gy);
+        ctx.lineTo(Math.min(WORLD_SIZE, camX + viewW), gy);
+      }
+      ctx.stroke();
+
+      // World boundary border
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, WORLD_SIZE - 4, WORLD_SIZE - 4);
+
+      // Ground splatters
+      for (const sp of state.splatters) {
+        ctx.save();
+        ctx.globalAlpha = sp.alpha;
+        ctx.fillStyle = sp.color;
+        for (const blob of sp.blobs) {
+          ctx.beginPath();
+          ctx.arc(sp.x + blob.ox, sp.y + blob.oy, blob.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // XP Gems
+      for (const orb of state.xpOrbs) {
+        ctx.save();
+        ctx.fillStyle = '#38bdf8';
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.moveTo(orb.x, orb.y - orb.radius);
+        ctx.lineTo(orb.x + orb.radius * 0.85, orb.y);
+        ctx.lineTo(orb.x, orb.y + orb.radius);
+        ctx.lineTo(orb.x - orb.radius * 0.85, orb.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Shockwaves
+      for (const sw of state.shockwaves) {
+        const alpha = Math.max(0, sw.life / sw.maxLife);
+        ctx.save();
+        ctx.strokeStyle = `rgba(232, 121, 249, ${alpha * 0.9})`;
+        ctx.lineWidth = 6 * alpha + 1.5;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Zombies
+      for (const z of state.zombies) {
+        drawZombieModel(z);
+      }
+
+      // Player
+      drawPlayerModel(p);
+
+      // Player bullets (bright core + glowing tracer trail)
+      for (const b of state.bullets) {
+        ctx.save();
+        const speed = Math.hypot(b.vx, b.vy) || 1;
+        const tailX = b.x - (b.vx / speed) * 26;
+        const tailY = b.y - (b.vy / speed) * 26;
+
+        ctx.strokeStyle = b.isCrit ? 'rgba(251, 146, 60, 0.75)' : 'rgba(56, 189, 248, 0.75)';
+        ctx.lineWidth = b.radius * 1.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(tailX, tailY);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+
+        ctx.fillStyle = b.isCrit ? '#fdba74' : '#ffffff';
+        ctx.shadowColor = b.isCrit ? '#f97316' : '#38bdf8';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius * 1.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Enemy bullets
+      for (const eb of state.enemyBullets) {
+        ctx.save();
+        ctx.fillStyle = eb.color;
+        ctx.shadowColor = eb.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(eb.x, eb.y, eb.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Particles
+      for (const pt of state.particles) {
+        const alpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Floating damage/status texts
+      for (const ft of state.floatingTexts) {
+        const alpha = Math.max(0, ft.life / 0.65);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = '800 13px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+
+      ctx.restore();
+
+      // Always-visible Virtual Touch Joysticks (Left: Move, Right: Aim & Shoot)
+      const leftBase = getLeftStickBase();
+      const lOriginX = input.touchMoveActive ? input.touchOriginX : leftBase.x;
+      const lOriginY = input.touchMoveActive ? input.touchOriginY : leftBase.y;
+      const lKnobX = input.touchMoveActive ? input.touchCurrentX : leftBase.x;
+      const lKnobY = input.touchMoveActive ? input.touchCurrentY : leftBase.y;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.beginPath();
+      ctx.arc(lOriginX, lOriginY, leftBase.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = input.touchMoveActive ? 'rgba(56, 189, 248, 0.9)' : 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(lOriginX, lOriginY, leftBase.r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = input.touchMoveActive ? 'rgba(56, 189, 248, 0.85)' : 'rgba(56, 189, 248, 0.45)';
+      ctx.beginPath();
+      ctx.arc(lKnobX, lKnobY, leftBase.r * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = '800 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.85)';
+      ctx.fillText(I18N[currentLang].stickMove, lOriginX, lOriginY + leftBase.r + 16);
+      ctx.restore();
+
+      const rightBase = getRightStickBase();
+      const rOriginX = input.touchAimActive ? input.touchAimOriginX : rightBase.x;
+      const rOriginY = input.touchAimActive ? input.touchAimOriginY : rightBase.y;
+      const rKnobX = input.touchAimActive ? input.touchAimCurrentX : rightBase.x;
+      const rKnobY = input.touchAimActive ? input.touchAimCurrentY : rightBase.y;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.beginPath();
+      ctx.arc(rOriginX, rOriginY, rightBase.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = input.touchAimActive ? 'rgba(251, 113, 133, 0.9)' : 'rgba(251, 113, 133, 0.45)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(rOriginX, rOriginY, rightBase.r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = input.touchAimActive ? 'rgba(251, 113, 133, 0.85)' : 'rgba(251, 113, 133, 0.45)';
+      ctx.beginPath();
+      ctx.arc(rKnobX, rKnobY, rightBase.r * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = '800 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(254, 205, 211, 0.85)';
+      ctx.fillText(I18N[currentLang].stickAim, rOriginX, rOriginY + rightBase.r + 16);
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    // --- 11. Main Loop ---
+    let lastTimestamp = performance.now();
+
+    function gameLoop(now) {
+      const rawDt = (now - lastTimestamp) / 1000;
+      lastTimestamp = now;
+      const dt = Math.min(rawDt, 0.05);
+
+      update(dt);
+      render();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      applyLanguage();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
