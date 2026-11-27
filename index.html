@@ -5,44 +5,94 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kaizer_voit</title>
   <style>
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
-      padding: 30px 16px;
-      background-color: #14091d;
+      padding: 30px 16px 50px;
+      background-color: #12081c;
       color: #ffffff;
       font-family: Arial, sans-serif;
       text-align: center;
+      overflow-x: hidden;
+      position: relative;
+      min-height: 100vh;
+    }
+
+    /* Moving background layer for symbols, stars, and hashtags */
+    .bg-stage {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .bg-item {
+      position: absolute;
+      user-select: none;
+      white-space: nowrap;
+      font-weight: bold;
+    }
+
+    .symbol {
+      color: #e879f9;
+      opacity: 0.32;
+      font-size: 32px;
+      text-shadow: 0 0 12px rgba(232, 121, 249, 0.6);
+      animation: driftSymbol 7s infinite ease-in-out;
+    }
+
+    .star {
+      color: #facc15;
+      opacity: 0.55;
+      font-size: 20px;
+      text-shadow: 0 0 10px rgba(250, 204, 21, 0.75);
+      animation: driftStar 5s infinite ease-in-out;
+    }
+
+    .bg-tag {
+      color: #ff77b7;
+      background-color: rgba(42, 16, 59, 0.55);
+      border: 1px solid rgba(255, 77, 166, 0.45);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0.42;
+      box-shadow: 0 0 12px rgba(255, 77, 166, 0.25);
+      animation: driftTag 9s infinite ease-in-out;
+    }
+
+    @keyframes driftSymbol {
+      0%, 100% { transform: translate(0px, 0px) rotate(-6deg) scale(1); }
+      50% { transform: translate(18px, -22px) rotate(6deg) scale(1.1); }
+    }
+
+    @keyframes driftStar {
+      0%, 100% { transform: translate(0px, 0px) scale(0.9) rotate(0deg); opacity: 0.35; }
+      50% { transform: translate(-14px, -18px) scale(1.25) rotate(25deg); opacity: 0.85; }
+    }
+
+    @keyframes driftTag {
+      0%, 100% { transform: translate(0px, 0px) rotate(-3deg); }
+      50% { transform: translate(-20px, 16px) rotate(3deg); }
+    }
+
+    /* Main foreground content */
+    .main-content {
+      position: relative;
+      z-index: 1;
+      max-width: 1040px;
+      margin: 0 auto;
     }
 
     h1 {
       font-size: 42px;
-      margin: 0 0 12px 0;
+      margin: 0 0 14px 0;
       color: #ff4da6;
-      text-shadow: 0 0 12px rgba(255, 77, 166, 0.7);
-    }
-
-    .menacing-bar {
-      color: #e879f9;
-      font-weight: bold;
-      letter-spacing: 6px;
-      margin-bottom: 14px;
-      font-size: 20px;
-    }
-
-    .tags {
-      margin-bottom: 24px;
-    }
-
-    .tag {
-      display: inline-block;
-      margin: 4px 6px;
-      padding: 6px 14px;
-      border-radius: 20px;
-      background-color: #2a103b;
-      border: 1px solid #ff4da6;
-      color: #ffb3d9;
-      font-weight: bold;
-      font-size: 14px;
+      text-shadow: 0 0 14px rgba(255, 77, 166, 0.75);
     }
 
     .game-box {
@@ -50,24 +100,26 @@
       width: 280px;
       margin: 10px;
       padding: 18px;
-      background-color: #1f102b;
+      background-color: rgba(31, 16, 43, 0.92);
       border: 2px solid #9333ea;
       border-radius: 12px;
       vertical-align: top;
+      transition: transform 0.2s, border-color 0.2s;
     }
 
     .game-box:hover {
+      transform: translateY(-4px);
       border-color: #ff4da6;
     }
 
     .game-box h2 {
       margin: 0 0 14px 0;
-      font-size: 20px;
+      font-size: 19px;
       color: #ffffff;
     }
 
     button {
-      padding: 10px 16px;
+      padding: 10px 15px;
       margin: 4px;
       font-size: 14px;
       font-weight: bold;
@@ -113,39 +165,68 @@
   </style>
 </head>
 <body>
-  <div class="menacing-bar">ゴゴゴゴ</div>
-  <h1>Kaizer_voit</h1>
+  <!-- Floating background symbols, stars, and hashtags -->
+  <div class="bg-stage" id="bgStage">
+    <span class="bg-item symbol" style="top: 8%; left: 7%; animation-delay: 0s;">ゴゴゴゴ</span>
+    <span class="bg-item symbol" style="top: 24%; right: 8%; animation-delay: 1.5s;">ゴゴゴ</span>
+    <span class="bg-item symbol" style="bottom: 18%; left: 10%; animation-delay: 3s;">ゴゴゴゴ</span>
+    <span class="bg-item symbol" style="bottom: 12%; right: 12%; animation-delay: 4.5s;">ゴゴゴ</span>
 
-  <div class="tags">
-    <span class="tag">#Zertal</span>
-    <span class="tag">#Brooklynbloodpop</span>
-    <span class="tag">#Kaizer_Voit</span>
+    <span class="bg-item star" style="top: 14%; left: 26%; animation-delay: 0.4s;">✦</span>
+    <span class="bg-item star" style="top: 18%; right: 28%; animation-delay: 1.2s;">★</span>
+    <span class="bg-item star" style="top: 46%; left: 6%; animation-delay: 2.1s;">✦</span>
+    <span class="bg-item star" style="top: 54%; right: 6%; animation-delay: 2.9s;">★</span>
+    <span class="bg-item star" style="bottom: 28%; left: 22%; animation-delay: 3.7s;">★</span>
+    <span class="bg-item star" style="bottom: 24%; right: 24%; animation-delay: 4.4s;">✦</span>
+
+    <span class="bg-item bg-tag" style="top: 10%; right: 18%; animation-delay: 0s;">#Zertal</span>
+    <span class="bg-item bg-tag" style="top: 34%; left: 4%; animation-delay: 2s;">#Brooklynbloodpop</span>
+    <span class="bg-item bg-tag" style="top: 38%; right: 4%; animation-delay: 4s;">#Kaizer_Voit</span>
+    <span class="bg-item bg-tag" style="bottom: 8%; left: 28%; animation-delay: 1.5s;">#Zertal</span>
+    <span class="bg-item bg-tag" style="bottom: 6%; right: 28%; animation-delay: 3.5s;">#Brooklynbloodpop</span>
+    <span class="bg-item bg-tag" style="top: 66%; left: 5%; animation-delay: 5s;">#Kaizer_Voit</span>
   </div>
 
-  <div>
-    <div class="game-box">
-      <h2>Kaizer-Lab Breach</h2>
-      <button class="play-btn" onclick="openGame('games/lab-breach.html', 'Kaizer-Lab Breach')">Play</button>
-      <button class="dl-btn" onclick="downloadGame('games/lab-breach.html', 'lab-breach.html')">Download .html</button>
+  <div class="main-content">
+    <h1>Kaizer_voit</h1>
+
+    <div>
+      <div class="game-box">
+        <h2>Kaizer-Lab Breach</h2>
+        <button class="play-btn" onclick="openGame('games/lab-breach.html', 'Kaizer-Lab Breach')">Play</button>
+        <button class="dl-btn" onclick="downloadGame('games/lab-breach.html', 'lab-breach.html')">Download .html</button>
+      </div>
+
+      <div class="game-box">
+        <h2>Kaizer-Lab Breach (Mobile)</h2>
+        <button class="play-btn" onclick="openGame('games/lab-breach mobile.html', 'Kaizer-Lab Breach (Mobile)')">Play</button>
+        <button class="dl-btn" onclick="downloadGame('games/lab-breach mobile.html', 'lab-breach mobile.html')">Download .html</button>
+      </div>
+
+      <div class="game-box">
+        <h2>Kaizer-Neon Shooter</h2>
+        <button class="play-btn" onclick="openGame('games/neon-shooter.html', 'Kaizer-Neon Shooter')">Play</button>
+        <button class="dl-btn" onclick="downloadGame('games/neon-shooter.html', 'neon-shooter.html')">Download .html</button>
+      </div>
+
+      <div class="game-box">
+        <h2>Kaizer-Neon Shooter (Mobile)</h2>
+        <button class="play-btn" onclick="openGame('games/neon-shooter mobile.html', 'Kaizer-Neon Shooter (Mobile)')">Play</button>
+        <button class="dl-btn" onclick="downloadGame('games/neon-shooter mobile.html', 'neon-shooter mobile.html')">Download .html</button>
+      </div>
     </div>
 
-    <div class="game-box">
-      <h2>Kaizer-Neon Shooter</h2>
-      <button class="play-btn" onclick="openGame('games/neon-shooter.html', 'Kaizer-Neon Shooter')">Play</button>
-      <button class="dl-btn" onclick="downloadGame('games/neon-shooter.html', 'neon-shooter.html')">Download .html</button>
+    <div class="status-line">
+      <span id="nowPlaying">Selected: None</span>
+      <button class="dl-btn" onclick="goFullscreen()">Fullscreen</button>
     </div>
-  </div>
 
-  <div class="status-line">
-    <span id="nowPlaying">Selected: None</span>
-    <button class="dl-btn" onclick="goFullscreen()">Fullscreen</button>
+    <iframe id="gameFrame" src="" allowfullscreen></iframe>
   </div>
-
-  <iframe id="gameFrame" src="" allowfullscreen></iframe>
 
   <script>
     function openGame(path, name) {
-      document.getElementById('gameFrame').src = path;
+      document.getElementById('gameFrame').src = encodeURI(path);
       document.getElementById('nowPlaying').textContent = 'Selected: ' + name;
     }
 
@@ -158,7 +239,7 @@
 
     async function downloadGame(path, filename) {
       try {
-        const response = await fetch(path);
+        const response = await fetch(encodeURI(path));
         const content = await response.text();
         const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
         const url = URL.createObjectURL(blob);
