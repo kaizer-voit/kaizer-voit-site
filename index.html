@@ -62,6 +62,15 @@
       animation: driftTag 9s infinite ease-in-out;
     }
 
+    .watermark {
+      color: #c084fc;
+      font-size: 14px;
+      letter-spacing: 1px;
+      opacity: 0.16;
+      transform: rotate(-18deg);
+      text-shadow: 0 0 8px rgba(192, 132, 252, 0.35);
+    }
+
     @keyframes driftSymbol {
       0%, 100% { transform: translate(0px, 0px) rotate(-5deg); }
       50% { transform: translate(14px, -16px) rotate(5deg); }
@@ -99,7 +108,7 @@
     }
 
     .game-box {
-      width: 270px;
+      width: 275px;
       max-width: 100%;
       padding: 16px;
       background-color: rgba(31, 16, 43, 0.94);
@@ -114,9 +123,9 @@
     }
 
     button {
-      padding: 10px 14px;
+      padding: 9px 13px;
       margin: 4px;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: bold;
       border-radius: 8px;
       cursor: pointer;
@@ -143,6 +152,16 @@
       background-color: #3730a3;
     }
 
+    .copy-btn {
+      background-color: #4c1d95;
+      color: #f3e8ff;
+      border: 1px solid #c084fc;
+    }
+
+    .copy-btn:hover {
+      background-color: #5b21b6;
+    }
+
     .status-line {
       margin: 22px auto 10px auto;
       color: #e2e8f0;
@@ -157,6 +176,13 @@
       border: 3px solid #9333ea;
       border-radius: 10px;
       background-color: #000000;
+    }
+
+    .footer-watermark {
+      margin-top: 20px;
+      font-size: 13px;
+      color: #d8b4fe;
+      opacity: 0.65;
     }
   </style>
 </head>
@@ -179,6 +205,12 @@
     <span class="bg-item bg-tag" style="top: 38%; right: 4%;">#Kaizer_Voit</span>
     <span class="bg-item bg-tag" style="bottom: 7%; left: 24%;">#Zertal</span>
     <span class="bg-item bg-tag" style="bottom: 6%; right: 24%;">#Brooklynbloodpop</span>
+
+    <!-- Subtle @Kaizer_voit watermarks -->
+    <span class="bg-item watermark" style="top: 15%; left: 14%;">@Kaizer_voit</span>
+    <span class="bg-item watermark" style="top: 28%; right: 15%;">@Kaizer_voit</span>
+    <span class="bg-item watermark" style="top: 62%; left: 12%;">@Kaizer_voit</span>
+    <span class="bg-item watermark" style="top: 72%; right: 14%;">@Kaizer_voit</span>
   </div>
 
   <div class="main-content">
@@ -189,24 +221,28 @@
         <h2>Kaizer-Lab Breach</h2>
         <button class="play-btn" onclick="openGame('games/lab-breach.html', 'Kaizer-Lab Breach')">Play</button>
         <button class="dl-btn" onclick="downloadGame('games/lab-breach.html', 'lab-breach.html')">Download .html</button>
+        <button class="copy-btn" onclick="copyGameCode('games/lab-breach.html', this)">Copy Code</button>
       </div>
 
       <div class="game-box">
         <h2>Kaizer-Lab Breach (Mobile)</h2>
         <button class="play-btn" onclick="openGame('lab-breach-mobile.html', 'Kaizer-Lab Breach (Mobile)')">Play</button>
         <button class="dl-btn" onclick="downloadGame('lab-breach-mobile.html', 'lab-breach-mobile.html')">Download .html</button>
+        <button class="copy-btn" onclick="copyGameCode('lab-breach-mobile.html', this)">Copy Code</button>
       </div>
 
       <div class="game-box">
         <h2>Kaizer-Neon Shooter</h2>
         <button class="play-btn" onclick="openGame('games/neon-shooter.html', 'Kaizer-Neon Shooter')">Play</button>
         <button class="dl-btn" onclick="downloadGame('games/neon-shooter.html', 'neon-shooter.html')">Download .html</button>
+        <button class="copy-btn" onclick="copyGameCode('games/neon-shooter.html', this)">Copy Code</button>
       </div>
 
       <div class="game-box">
         <h2>Kaizer-Neon Shooter (Mobile)</h2>
         <button class="play-btn" onclick="openGame('neon-shooter-mobile.html', 'Kaizer-Neon Shooter (Mobile)')">Play</button>
         <button class="dl-btn" onclick="downloadGame('neon-shooter-mobile.html', 'neon-shooter-mobile.html')">Download .html</button>
+        <button class="copy-btn" onclick="copyGameCode('neon-shooter-mobile.html', this)">Copy Code</button>
       </div>
     </div>
 
@@ -216,6 +252,8 @@
     </div>
 
     <iframe id="gameFrame" src="" allowfullscreen></iframe>
+
+    <div class="footer-watermark">@Kaizer_voit</div>
   </div>
 
   <script>
@@ -231,10 +269,17 @@
       }
     }
 
+    async function fetchGameCode(path) {
+      const response = await fetch(encodeURI(path));
+      if (!response.ok) {
+        throw new Error('Failed to load file');
+      }
+      return await response.text();
+    }
+
     async function downloadGame(path, filename) {
       try {
-        const response = await fetch(encodeURI(path));
-        const content = await response.text();
+        const content = await fetchGameCode(path);
         const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
         const url = URL.createObjectURL(blob);
 
@@ -248,6 +293,32 @@
         URL.revokeObjectURL(url);
       } catch (e) {
         alert('Could not download file.');
+      }
+    }
+
+    async function copyGameCode(path, buttonEl) {
+      const originalText = buttonEl.textContent;
+      try {
+        const content = await fetchGameCode(path);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(content);
+        } else {
+          const area = document.createElement('textarea');
+          area.value = content;
+          document.body.appendChild(area);
+          area.select();
+          document.execCommand('copy');
+          area.remove();
+        }
+        buttonEl.textContent = 'Copied!';
+        setTimeout(() => {
+          buttonEl.textContent = originalText;
+        }, 1500);
+      } catch (e) {
+        buttonEl.textContent = 'Error';
+        setTimeout(() => {
+          buttonEl.textContent = originalText;
+        }, 1500);
       }
     }
   </script>
