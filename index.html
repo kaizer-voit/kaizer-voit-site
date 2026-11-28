@@ -3,24 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kaizer_voit</title>
+  <title>Kaizer_voit — Arcade Hub</title>
   <style>
+    :root {
+      --bg-void: #0b0412;
+      --bg-card: rgba(24, 11, 36, 0.86);
+      --bg-card-hover: rgba(36, 16, 54, 0.96);
+      --border-dim: rgba(168, 85, 247, 0.35);
+      --neon-pink: #ff3ea5;
+      --neon-purple: #a855f7;
+      --neon-cyan: #38bdf8;
+      --text-main: #ffffff;
+      --text-muted: #c4b5fd;
+    }
+
     * {
       box-sizing: border-box;
     }
 
     body {
       margin: 0;
-      padding: 30px 16px 50px;
-      background-color: #12081c;
-      color: #ffffff;
-      font-family: Arial, sans-serif;
+      padding: 36px 18px 64px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 62, 165, 0.16), transparent 45%),
+        radial-gradient(circle at 15% 25%, rgba(168, 85, 247, 0.14), transparent 40%),
+        var(--bg-void);
+      color: var(--text-main);
+      font-family: "Segoe UI", Arial, sans-serif;
       text-align: center;
       overflow-x: hidden;
       position: relative;
       min-height: 100vh;
     }
 
+    /* Subtle floating background layer */
     .bg-stage {
       position: fixed;
       inset: 0;
@@ -33,142 +49,257 @@
       position: absolute;
       user-select: none;
       white-space: nowrap;
-      font-weight: bold;
+      font-weight: 700;
     }
 
     .symbol {
       color: #e879f9;
-      opacity: 0.32;
+      opacity: 0.24;
       font-size: 32px;
-      text-shadow: 0 0 12px rgba(232, 121, 249, 0.6);
-      animation: driftSymbol 7s infinite ease-in-out;
+      text-shadow: 0 0 14px rgba(232, 121, 249, 0.55);
+      animation: driftSymbol 8s infinite ease-in-out;
     }
 
     .star {
       color: #facc15;
-      opacity: 0.55;
-      font-size: 20px;
-      text-shadow: 0 0 10px rgba(250, 204, 21, 0.75);
-      animation: driftStar 5s infinite ease-in-out;
+      opacity: 0.45;
+      font-size: 18px;
+      text-shadow: 0 0 10px rgba(250, 204, 21, 0.7);
+      animation: driftStar 5.5s infinite ease-in-out;
     }
 
     .bg-tag {
       color: #ff77b7;
-      background-color: rgba(42, 16, 59, 0.55);
-      border: 1px solid rgba(255, 77, 166, 0.45);
+      background: rgba(38, 14, 56, 0.55);
+      border: 1px solid rgba(255, 62, 165, 0.35);
       padding: 5px 12px;
       border-radius: 999px;
-      font-size: 13px;
-      opacity: 0.42;
-      box-shadow: 0 0 12px rgba(255, 77, 166, 0.25);
-      animation: driftTag 9s infinite ease-in-out;
+      font-size: 12px;
+      letter-spacing: 0.4px;
+      opacity: 0.38;
+      backdrop-filter: blur(4px);
+      animation: driftTag 10s infinite ease-in-out;
     }
 
     @keyframes driftSymbol {
       0%, 100% { transform: translate(0px, 0px) rotate(-6deg) scale(1); }
-      50% { transform: translate(18px, -22px) rotate(6deg) scale(1.1); }
+      50% { transform: translate(18px, -22px) rotate(6deg) scale(1.08); }
     }
 
     @keyframes driftStar {
-      0%, 100% { transform: translate(0px, 0px) scale(0.9) rotate(0deg); opacity: 0.35; }
-      50% { transform: translate(-14px, -18px) scale(1.25) rotate(25deg); opacity: 0.85; }
+      0%, 100% { transform: translate(0px, 0px) scale(0.9) rotate(0deg); opacity: 0.3; }
+      50% { transform: translate(-14px, -18px) scale(1.22) rotate(25deg); opacity: 0.78; }
     }
 
     @keyframes driftTag {
-      0%, 100% { transform: translate(0px, 0px) rotate(-3deg); }
-      50% { transform: translate(-20px, 16px) rotate(3deg); }
+      0%, 100% { transform: translate(0px, 0px) rotate(-2deg); }
+      50% { transform: translate(-18px, 14px) rotate(2deg); }
     }
 
     .main-content {
       position: relative;
       z-index: 1;
-      max-width: 1040px;
+      max-width: 1080px;
       margin: 0 auto;
     }
 
+    .hero {
+      margin-bottom: 28px;
+    }
+
     h1 {
-      font-size: 42px;
-      margin: 0 0 14px 0;
-      color: #ff4da6;
-      text-shadow: 0 0 14px rgba(255, 77, 166, 0.75);
+      font-size: clamp(34px, 6vw, 52px);
+      margin: 0 0 8px 0;
+      letter-spacing: 1px;
+      color: #ff5cb8;
+      text-shadow: 0 0 18px rgba(255, 62, 165, 0.65), 0 0 36px rgba(168, 85, 247, 0.35);
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 14px;
+      letter-spacing: 0.5px;
+    }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(285px, 1fr));
+      gap: 18px;
+      margin-bottom: 30px;
     }
 
     .game-box {
-      display: inline-block;
-      width: 290px;
-      margin: 10px;
-      padding: 18px;
-      background-color: rgba(31, 16, 43, 0.92);
-      border: 2px solid #9333ea;
-      border-radius: 12px;
-      vertical-align: top;
-      transition: transform 0.2s, border-color 0.2s;
+      position: relative;
+      padding: 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
     }
 
     .game-box:hover {
-      transform: translateY(-4px);
-      border-color: #ff4da6;
+      transform: translateY(-5px);
+      background: var(--bg-card-hover);
+      border-color: var(--neon-pink);
+      box-shadow: 0 14px 34px rgba(255, 62, 165, 0.18), 0 0 20px rgba(168, 85, 247, 0.22);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
 
     .game-box h2 {
-      margin: 0 0 14px 0;
-      font-size: 19px;
-      color: #ffffff;
+      margin: 0;
+      font-size: 18px;
+      color: var(--text-main);
+      text-align: left;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(168, 85, 247, 0.18);
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      color: #e9d5ff;
+      white-space: nowrap;
+    }
+
+    .badge.pc {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #bae6fd;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
     }
 
     button {
-      padding: 9px 13px;
-      margin: 4px;
+      padding: 9px 14px;
       font-size: 13px;
-      font-weight: bold;
-      border-radius: 8px;
+      font-weight: 700;
+      border-radius: 10px;
       cursor: pointer;
       border: none;
+      transition: transform 0.12s ease, filter 0.15s ease, background 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
     }
 
     .play-btn {
-      background-color: #db2777;
+      background: linear-gradient(135deg, #ec4899, #be185d);
       color: #ffffff;
+      box-shadow: 0 4px 14px rgba(236, 72, 153, 0.35);
     }
 
     .play-btn:hover {
-      background-color: #be185d;
+      filter: brightness(1.12);
     }
 
     .dl-btn {
-      background-color: #312e81;
-      color: #ffffff;
-      border: 1px solid #818cf8;
+      background: rgba(49, 46, 129, 0.85);
+      color: #e0e7ff;
+      border: 1px solid rgba(129, 140, 248, 0.55);
     }
 
     .dl-btn:hover {
-      background-color: #3730a3;
+      background: rgba(67, 56, 202, 0.95);
     }
 
     .copy-btn {
-      background-color: #581c87;
-      color: #ffffff;
-      border: 1px solid #d8b4fe;
+      background: rgba(88, 28, 135, 0.75);
+      color: #f3e8ff;
+      border: 1px solid rgba(216, 180, 254, 0.45);
     }
 
     .copy-btn:hover {
-      background-color: #6b21a8;
+      background: rgba(107, 33, 168, 0.92);
+    }
+
+    .player-panel {
+      background: var(--bg-card);
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      border-radius: 18px;
+      padding: 16px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
     }
 
     .status-line {
-      margin: 24px auto 10px auto;
-      max-width: 960px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(12, 5, 20, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       color: #e2e8f0;
-      font-size: 15px;
+      font-size: 14px;
+    }
+
+    .status-text strong {
+      color: #ff77c8;
+    }
+
+    .status-actions {
+      display: flex;
+      gap: 8px;
     }
 
     iframe {
-      width: 92%;
-      max-width: 960px;
+      width: 100%;
       height: 70vh;
-      border: 3px solid #9333ea;
-      border-radius: 10px;
-      background-color: #000000;
+      min-height: 420px;
+      border: 2px solid rgba(168, 85, 247, 0.65);
+      border-radius: 12px;
+      background-color: #050208;
+      display: block;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 20;
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: rgba(26, 10, 42, 0.96);
+      border: 1px solid var(--neon-pink);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
     }
   </style>
 </head>
@@ -191,54 +322,99 @@
   </div>
 
   <div class="main-content">
-    <h1>Kaizer_voit</h1>
+    <header class="hero">
+      <h1>Kaizer_voit</h1>
+      <p class="subtitle">Play directly, grab the .html file, or copy the source code in one click</p>
+    </header>
 
-    <div>
+    <div class="games-grid">
       <div class="game-box">
-        <h2>Kaizer-Lab Breach</h2>
-        <button class="play-btn" onclick="openGame('lab-breach.html', 'Kaizer-Lab Breach')">Play</button>
-        <button class="dl-btn" onclick="downloadGame('lab-breach.html', 'lab-breach.html')">Download .html</button>
-        <button class="copy-btn" onclick="copyGameCode('lab-breach.html', this)">Copy Code</button>
+        <div class="card-top">
+          <h2>Kaizer-Lab Breach</h2>
+          <span class="badge pc">PC</span>
+        </div>
+        <div class="btn-row">
+          <button class="play-btn" onclick="openGame('lab-breach.html', 'Kaizer-Lab Breach')">Play</button>
+          <button class="dl-btn" onclick="downloadGame('lab-breach.html', 'lab-breach.html')">Download .html</button>
+          <button class="copy-btn" onclick="copyGameCode('lab-breach.html', this)">Copy Code</button>
+        </div>
       </div>
 
       <div class="game-box">
-        <h2>Kaizer-Lab Breach (Mobile)</h2>
-        <button class="play-btn" onclick="openGame('lab-breach-mobile.html', 'Kaizer-Lab Breach (Mobile)')">Play</button>
-        <button class="dl-btn" onclick="downloadGame('lab-breach-mobile.html', 'lab-breach-mobile.html')">Download .html</button>
-        <button class="copy-btn" onclick="copyGameCode('lab-breach-mobile.html', this)">Copy Code</button>
+        <div class="card-top">
+          <h2>Kaizer-Lab Breach (Mobile)</h2>
+          <span class="badge">Mobile</span>
+        </div>
+        <div class="btn-row">
+          <button class="play-btn" onclick="openGame('lab-breach-mobile.html', 'Kaizer-Lab Breach (Mobile)')">Play</button>
+          <button class="dl-btn" onclick="downloadGame('lab-breach-mobile.html', 'lab-breach-mobile.html')">Download .html</button>
+          <button class="copy-btn" onclick="copyGameCode('lab-breach-mobile.html', this)">Copy Code</button>
+        </div>
       </div>
 
       <div class="game-box">
-        <h2>Kaizer-Neon Shooter</h2>
-        <button class="play-btn" onclick="openGame('neon-shooter.html', 'Kaizer-Neon Shooter')">Play</button>
-        <button class="dl-btn" onclick="downloadGame('neon-shooter.html', 'neon-shooter.html')">Download .html</button>
-        <button class="copy-btn" onclick="copyGameCode('neon-shooter.html', this)">Copy Code</button>
+        <div class="card-top">
+          <h2>Kaizer-Neon Shooter</h2>
+          <span class="badge pc">PC</span>
+        </div>
+        <div class="btn-row">
+          <button class="play-btn" onclick="openGame('neon-shooter.html', 'Kaizer-Neon Shooter')">Play</button>
+          <button class="dl-btn" onclick="downloadGame('neon-shooter.html', 'neon-shooter.html')">Download .html</button>
+          <button class="copy-btn" onclick="copyGameCode('neon-shooter.html', this)">Copy Code</button>
+        </div>
       </div>
 
       <div class="game-box">
-        <h2>Kaizer-Neon Shooter (Mobile)</h2>
-        <button class="play-btn" onclick="openGame('neon-shooter-mobile.html', 'Kaizer-Neon Shooter (Mobile)')">Play</button>
-        <button class="dl-btn" onclick="downloadGame('neon-shooter-mobile.html', 'neon-shooter-mobile.html')">Download .html</button>
-        <button class="copy-btn" onclick="copyGameCode('neon-shooter-mobile.html', this)">Copy Code</button>
+        <div class="card-top">
+          <h2>Kaizer-Neon Shooter (Mobile)</h2>
+          <span class="badge">Mobile</span>
+        </div>
+        <div class="btn-row">
+          <button class="play-btn" onclick="openGame('neon-shooter-mobile.html', 'Kaizer-Neon Shooter (Mobile)')">Play</button>
+          <button class="dl-btn" onclick="downloadGame('neon-shooter-mobile.html', 'neon-shooter-mobile.html')">Download .html</button>
+          <button class="copy-btn" onclick="copyGameCode('neon-shooter-mobile.html', this)">Copy Code</button>
+        </div>
       </div>
 
       <div class="game-box">
-        <h2>kaztaxi-city</h2>
-        <button class="play-btn" onclick="openGame('kaztaxi-city.html', 'kaztaxi-city')">Play</button>
-        <button class="dl-btn" onclick="downloadGame('kaztaxi-city.html', 'kaztaxi-city.html')">Download .html</button>
-        <button class="copy-btn" onclick="copyGameCode('kaztaxi-city.html', this)">Copy Code</button>
+        <div class="card-top">
+          <h2>kaztaxi-city</h2>
+          <span class="badge pc">PC</span>
+        </div>
+        <div class="btn-row">
+          <button class="play-btn" onclick="openGame('kaztaxi-city.html', 'kaztaxi-city')">Play</button>
+          <button class="dl-btn" onclick="downloadGame('kaztaxi-city.html', 'kaztaxi-city.html')">Download .html</button>
+          <button class="copy-btn" onclick="copyGameCode('kaztaxi-city.html', this)">Copy Code</button>
+        </div>
       </div>
     </div>
 
-    <div class="status-line">
-      <span id="nowPlaying">Selected: None</span>
-      <button class="dl-btn" onclick="goFullscreen()">Fullscreen</button>
-    </div>
-
-    <iframe id="gameFrame" src="" allowfullscreen></iframe>
+    <section class="player-panel">
+      <div class="status-line">
+        <span class="status-text">Selected: <strong id="nowPlaying">None</strong></span>
+        <div class="status-actions">
+          <button class="copy-btn" onclick="clearGame()">Close</button>
+          <button class="dl-btn" onclick="goFullscreen()">Fullscreen</button>
+        </div>
+      </div>
+      <iframe id="gameFrame" src="" allowfullscreen></iframe>
+    </section>
   </div>
 
+  <div class="toast" id="toast"></div>
+
   <script>
+    let toastTimer;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2000);
+    }
+
     function getCandidatePaths(path) {
       const clean = path.replace(/^\/+/, '');
       if (clean.startsWith('games/')) {
@@ -247,69 +423,4 @@
       return [clean, 'games/' + clean];
     }
 
-    async function resolveGameUrl(path) {
-      for (const candidate of getCandidatePaths(path)) {
-        const encoded = encodeURI(candidate);
-        try {
-          const res = await fetch(encoded, { cache: 'no-store' });
-          if (res.ok) {
-            return { url: encoded, text: await res.text() };
-          }
-        } catch (_) {}
-      }
-      throw new Error('HTTP 404');
-    }
-
-    async function openGame(path, name) {
-      document.getElementById('nowPlaying').textContent = 'Selected: ' + name;
-      const frame = document.getElementById('gameFrame');
-      try {
-        const found = await resolveGameUrl(path);
-        frame.src = found.url;
-      } catch (e) {
-        frame.src = encodeURI(path);
-      }
-    }
-
-    function goFullscreen() {
-      const frame = document.getElementById('gameFrame');
-      if (frame.requestFullscreen) {
-        frame.requestFullscreen();
-      }
-    }
-
-    async function downloadGame(path, filename) {
-      try {
-        const found = await resolveGameUrl(path);
-        const blob = new Blob([found.text], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-
-        URL.revokeObjectURL(url);
-      } catch (e) {
-        alert('Could not download file (' + e.message + ').');
-      }
-    }
-
-    async function copyGameCode(path, btn) {
-      const originalText = btn.textContent;
-      try {
-        const found = await resolveGameUrl(path);
-        await navigator.clipboard.writeText(found.text);
-        btn.textContent = 'Copied!';
-        setTimeout(() => {
-          btn.textContent = originalText;
-        }, 1500);
-      } catch (e) {
-        alert('Could not copy code (' + e.message + ').');
-      }
-    }
-  </script>
-</body>
-</html>
+    async function resolveGameUrl(path
