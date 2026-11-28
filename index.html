@@ -21,7 +21,6 @@
       min-height: 100vh;
     }
 
-    /* Moving background layer for symbols, stars, and hashtags */
     .bg-stage {
       position: fixed;
       inset: 0;
@@ -80,7 +79,6 @@
       50% { transform: translate(-20px, 16px) rotate(3deg); }
     }
 
-    /* Main foreground content */
     .main-content {
       position: relative;
       z-index: 1;
@@ -175,7 +173,6 @@
   </style>
 </head>
 <body>
-  <!-- Floating background symbols, stars, and hashtags -->
   <div class="bg-stage" id="bgStage">
     <span class="bg-item symbol" style="top: 8%; left: 7%; animation-delay: 0s;">ゴゴゴゴ</span>
     <span class="bg-item symbol" style="top: 24%; right: 8%; animation-delay: 1.5s;">ゴゴゴ</span>
@@ -199,37 +196,37 @@
     <div>
       <div class="game-box">
         <h2>Kaizer-Lab Breach</h2>
-        <button class="play-btn" onclick="openGame('games/lab-breach.html', 'Kaizer-Lab Breach')">Play</button>
-        <button class="dl-btn" onclick="downloadGame('games/lab-breach.html', 'lab-breach.html')">Download .html</button>
-        <button class="copy-btn" onclick="copyGameCode('games/lab-breach.html', this)">Copy Code</button>
+        <button class="play-btn" onclick="openGame('lab-breach.html', 'Kaizer-Lab Breach')">Play</button>
+        <button class="dl-btn" onclick="downloadGame('lab-breach.html', 'lab-breach.html')">Download .html</button>
+        <button class="copy-btn" onclick="copyGameCode('lab-breach.html', this)">Copy Code</button>
       </div>
 
       <div class="game-box">
         <h2>Kaizer-Lab Breach (Mobile)</h2>
-        <button class="play-btn" onclick="openGame('games/lab-breach mobile.html', 'Kaizer-Lab Breach (Mobile)')">Play</button>
-        <button class="dl-btn" onclick="downloadGame('games/lab-breach mobile.html', 'lab-breach mobile.html')">Download .html</button>
-        <button class="copy-btn" onclick="copyGameCode('games/lab-breach mobile.html', this)">Copy Code</button>
+        <button class="play-btn" onclick="openGame('lab-breach-mobile.html', 'Kaizer-Lab Breach (Mobile)')">Play</button>
+        <button class="dl-btn" onclick="downloadGame('lab-breach-mobile.html', 'lab-breach-mobile.html')">Download .html</button>
+        <button class="copy-btn" onclick="copyGameCode('lab-breach-mobile.html', this)">Copy Code</button>
       </div>
 
       <div class="game-box">
         <h2>Kaizer-Neon Shooter</h2>
-        <button class="play-btn" onclick="openGame('games/neon-shooter.html', 'Kaizer-Neon Shooter')">Play</button>
-        <button class="dl-btn" onclick="downloadGame('games/neon-shooter.html', 'neon-shooter.html')">Download .html</button>
-        <button class="copy-btn" onclick="copyGameCode('games/neon-shooter.html', this)">Copy Code</button>
+        <button class="play-btn" onclick="openGame('neon-shooter.html', 'Kaizer-Neon Shooter')">Play</button>
+        <button class="dl-btn" onclick="downloadGame('neon-shooter.html', 'neon-shooter.html')">Download .html</button>
+        <button class="copy-btn" onclick="copyGameCode('neon-shooter.html', this)">Copy Code</button>
       </div>
 
       <div class="game-box">
         <h2>Kaizer-Neon Shooter (Mobile)</h2>
-        <button class="play-btn" onclick="openGame('games/neon-shooter mobile.html', 'Kaizer-Neon Shooter (Mobile)')">Play</button>
-        <button class="dl-btn" onclick="downloadGame('games/neon-shooter mobile.html', 'neon-shooter mobile.html')">Download .html</button>
-        <button class="copy-btn" onclick="copyGameCode('games/neon-shooter mobile.html', this)">Copy Code</button>
+        <button class="play-btn" onclick="openGame('neon-shooter-mobile.html', 'Kaizer-Neon Shooter (Mobile)')">Play</button>
+        <button class="dl-btn" onclick="downloadGame('neon-shooter-mobile.html', 'neon-shooter-mobile.html')">Download .html</button>
+        <button class="copy-btn" onclick="copyGameCode('neon-shooter-mobile.html', this)">Copy Code</button>
       </div>
 
       <div class="game-box">
-        <h2>KazTaxi-City</h2>
-        <button class="play-btn" onclick="openGame('games/kaztaxi-city.html', 'KazTaxi-City')">Play</button>
-        <button class="dl-btn" onclick="downloadGame('games/kaztaxi-city.html', 'kaztaxi-city.html')">Download .html</button>
-        <button class="copy-btn" onclick="copyGameCode('games/kaztaxi-city.html', this)">Copy Code</button>
+        <h2>kaztaxi-city</h2>
+        <button class="play-btn" onclick="openGame('kaztaxi-city.html', 'kaztaxi-city')">Play</button>
+        <button class="dl-btn" onclick="downloadGame('kaztaxi-city.html', 'kaztaxi-city.html')">Download .html</button>
+        <button class="copy-btn" onclick="copyGameCode('kaztaxi-city.html', this)">Copy Code</button>
       </div>
     </div>
 
@@ -242,9 +239,36 @@
   </div>
 
   <script>
-    function openGame(path, name) {
-      document.getElementById('gameFrame').src = encodeURI(path);
+    function getCandidatePaths(path) {
+      const clean = path.replace(/^\/+/, '');
+      if (clean.startsWith('games/')) {
+        return [clean, clean.replace(/^games\//, '')];
+      }
+      return [clean, 'games/' + clean];
+    }
+
+    async function resolveGameUrl(path) {
+      for (const candidate of getCandidatePaths(path)) {
+        const encoded = encodeURI(candidate);
+        try {
+          const res = await fetch(encoded, { cache: 'no-store' });
+          if (res.ok) {
+            return { url: encoded, text: await res.text() };
+          }
+        } catch (_) {}
+      }
+      throw new Error('HTTP 404');
+    }
+
+    async function openGame(path, name) {
       document.getElementById('nowPlaying').textContent = 'Selected: ' + name;
+      const frame = document.getElementById('gameFrame');
+      try {
+        const found = await resolveGameUrl(path);
+        frame.src = found.url;
+      } catch (e) {
+        frame.src = encodeURI(path);
+      }
     }
 
     function goFullscreen() {
@@ -254,18 +278,10 @@
       }
     }
 
-    async function fetchGameCode(path) {
-      const response = await fetch(encodeURI(path));
-      if (!response.ok) {
-        throw new Error('HTTP ' + response.status);
-      }
-      return await response.text();
-    }
-
     async function downloadGame(path, filename) {
       try {
-        const content = await fetchGameCode(path);
-        const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
+        const found = await resolveGameUrl(path);
+        const blob = new Blob([found.text], { type: 'text/html;charset=utf-8' });
         const url = URL.createObjectURL(blob);
 
         const link = document.createElement('a');
@@ -277,21 +293,21 @@
 
         URL.revokeObjectURL(url);
       } catch (e) {
-        alert('Could not download file (' + e.message + '). Check that the file exists and run via localhost or GitHub Pages.');
+        alert('Could not download file (' + e.message + ').');
       }
     }
 
     async function copyGameCode(path, btn) {
       const originalText = btn.textContent;
       try {
-        const content = await fetchGameCode(path);
-        await navigator.clipboard.writeText(content);
+        const found = await resolveGameUrl(path);
+        await navigator.clipboard.writeText(found.text);
         btn.textContent = 'Copied!';
         setTimeout(() => {
           btn.textContent = originalText;
         }, 1500);
       } catch (e) {
-        alert('Could not copy code (' + e.message + '). Check that the file exists and run via localhost or GitHub Pages.');
+        alert('Could not copy code (' + e.message + ').');
       }
     }
   </script>
