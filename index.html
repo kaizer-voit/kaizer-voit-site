@@ -11,15 +11,17 @@
 
     body {
       margin: 0;
-      padding: 24px 12px 48px;
+      padding: 30px 16px 50px;
       background-color: #12081c;
       color: #ffffff;
       font-family: Arial, sans-serif;
       text-align: center;
       overflow-x: hidden;
+      position: relative;
       min-height: 100vh;
     }
 
+    /* Moving background layer for symbols, stars, and hashtags */
     .bg-stage {
       position: fixed;
       inset: 0;
@@ -37,100 +39,93 @@
 
     .symbol {
       color: #e879f9;
-      opacity: 0.3;
-      font-size: 28px;
-      text-shadow: 0 0 10px rgba(232, 121, 249, 0.55);
+      opacity: 0.32;
+      font-size: 32px;
+      text-shadow: 0 0 12px rgba(232, 121, 249, 0.6);
       animation: driftSymbol 7s infinite ease-in-out;
     }
 
     .star {
       color: #facc15;
       opacity: 0.55;
-      font-size: 18px;
-      text-shadow: 0 0 10px rgba(250, 204, 21, 0.7);
+      font-size: 20px;
+      text-shadow: 0 0 10px rgba(250, 204, 21, 0.75);
       animation: driftStar 5s infinite ease-in-out;
     }
 
     .bg-tag {
       color: #ff77b7;
-      background-color: rgba(42, 16, 59, 0.6);
+      background-color: rgba(42, 16, 59, 0.55);
       border: 1px solid rgba(255, 77, 166, 0.45);
-      padding: 4px 10px;
+      padding: 5px 12px;
       border-radius: 999px;
-      font-size: 12px;
-      opacity: 0.45;
+      font-size: 13px;
+      opacity: 0.42;
+      box-shadow: 0 0 12px rgba(255, 77, 166, 0.25);
       animation: driftTag 9s infinite ease-in-out;
     }
 
-    .watermark {
-      color: #c084fc;
-      font-size: 14px;
-      letter-spacing: 1px;
-      opacity: 0.16;
-      transform: rotate(-18deg);
-      text-shadow: 0 0 8px rgba(192, 132, 252, 0.35);
-    }
-
     @keyframes driftSymbol {
-      0%, 100% { transform: translate(0px, 0px) rotate(-5deg); }
-      50% { transform: translate(14px, -16px) rotate(5deg); }
+      0%, 100% { transform: translate(0px, 0px) rotate(-6deg) scale(1); }
+      50% { transform: translate(18px, -22px) rotate(6deg) scale(1.1); }
     }
 
     @keyframes driftStar {
-      0%, 100% { transform: translate(0px, 0px) scale(0.95); opacity: 0.4; }
-      50% { transform: translate(-10px, -14px) scale(1.2); opacity: 0.85; }
+      0%, 100% { transform: translate(0px, 0px) scale(0.9) rotate(0deg); opacity: 0.35; }
+      50% { transform: translate(-14px, -18px) scale(1.25) rotate(25deg); opacity: 0.85; }
     }
 
     @keyframes driftTag {
-      0%, 100% { transform: translate(0px, 0px); }
-      50% { transform: translate(-14px, 12px); }
+      0%, 100% { transform: translate(0px, 0px) rotate(-3deg); }
+      50% { transform: translate(-20px, 16px) rotate(3deg); }
     }
 
+    /* Main foreground content */
     .main-content {
       position: relative;
       z-index: 1;
-      max-width: 1000px;
+      max-width: 1040px;
       margin: 0 auto;
     }
 
     h1 {
-      font-size: 38px;
-      margin: 0 0 16px 0;
+      font-size: 42px;
+      margin: 0 0 14px 0;
       color: #ff4da6;
       text-shadow: 0 0 14px rgba(255, 77, 166, 0.75);
     }
 
-    .games-grid {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 14px;
-    }
-
     .game-box {
-      width: 275px;
-      max-width: 100%;
-      padding: 16px;
-      background-color: rgba(31, 16, 43, 0.94);
+      display: inline-block;
+      width: 280px;
+      margin: 10px;
+      padding: 18px;
+      background-color: rgba(31, 16, 43, 0.92);
       border: 2px solid #9333ea;
       border-radius: 12px;
+      vertical-align: top;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .game-box:hover {
+      transform: translateY(-4px);
+      border-color: #ff4da6;
     }
 
     .game-box h2 {
-      margin: 0 0 12px 0;
-      font-size: 18px;
+      margin: 0 0 14px 0;
+      font-size: 19px;
       color: #ffffff;
     }
 
     button {
-      padding: 9px 13px;
+      padding: 10px 15px;
       margin: 4px;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: bold;
       border-radius: 8px;
       cursor: pointer;
       border: none;
-      touch-action: manipulation;
     }
 
     .play-btn {
@@ -152,97 +147,80 @@
       background-color: #3730a3;
     }
 
-    .copy-btn {
-      background-color: #4c1d95;
-      color: #f3e8ff;
-      border: 1px solid #c084fc;
-    }
-
-    .copy-btn:hover {
-      background-color: #5b21b6;
-    }
-
     .status-line {
-      margin: 22px auto 10px auto;
+      margin: 24px auto 10px auto;
+      max-width: 960px;
       color: #e2e8f0;
       font-size: 15px;
     }
 
     iframe {
-      width: 100%;
+      width: 92%;
       max-width: 960px;
-      height: 68vh;
-      min-height: 360px;
+      height: 70vh;
       border: 3px solid #9333ea;
       border-radius: 10px;
       background-color: #000000;
     }
-
-    .footer-watermark {
-      margin-top: 20px;
-      font-size: 13px;
-      color: #d8b4fe;
-      opacity: 0.65;
-    }
   </style>
 </head>
 <body>
-  <div class="bg-stage">
-    <span class="bg-item symbol" style="top: 8%; left: 6%;">ゴゴゴゴ</span>
-    <span class="bg-item symbol" style="top: 22%; right: 6%;">ゴゴゴ</span>
-    <span class="bg-item symbol" style="bottom: 18%; left: 8%;">ゴゴゴゴ</span>
-    <span class="bg-item symbol" style="bottom: 10%; right: 10%;">ゴゴゴ</span>
+  <!-- Floating background symbols, stars, and hashtags -->
+  <div class="bg-stage" id="bgStage">
+    <span class="bg-item symbol" style="top: 8%; left: 7%; animation-delay: 0s;">ゴゴゴゴ</span>
+    <span class="bg-item symbol" style="top: 24%; right: 8%; animation-delay: 1.5s;">ゴゴゴ</span>
+    <span class="bg-item symbol" style="bottom: 18%; left: 10%; animation-delay: 3s;">ゴゴゴゴ</span>
+    <span class="bg-item symbol" style="bottom: 12%; right: 12%; animation-delay: 4.5s;">ゴゴゴ</span>
 
-    <span class="bg-item star" style="top: 14%; left: 25%;">✦</span>
-    <span class="bg-item star" style="top: 18%; right: 26%;">★</span>
-    <span class="bg-item star" style="top: 50%; left: 5%;">✦</span>
-    <span class="bg-item star" style="top: 56%; right: 5%;">★</span>
-    <span class="bg-item star" style="bottom: 24%; left: 20%;">★</span>
-    <span class="bg-item star" style="bottom: 22%; right: 22%;">✦</span>
+    <span class="bg-item star" style="top: 14%; left: 26%; animation-delay: 0.4s;">✦</span>
+    <span class="bg-item star" style="top: 18%; right: 28%; animation-delay: 1.2s;">★</span>
+    <span class="bg-item star" style="top: 46%; left: 6%; animation-delay: 2.1s;">✦</span>
+    <span class="bg-item star" style="top: 54%; right: 6%; animation-delay: 2.9s;">★</span>
+    <span class="bg-item star" style="bottom: 28%; left: 22%; animation-delay: 3.7s;">★</span>
+    <span class="bg-item star" style="bottom: 24%; right: 24%; animation-delay: 4.4s;">✦</span>
 
-    <span class="bg-item bg-tag" style="top: 9%; right: 16%;">#Zertal</span>
-    <span class="bg-item bg-tag" style="top: 34%; left: 4%;">#Brooklynbloodpop</span>
-    <span class="bg-item bg-tag" style="top: 38%; right: 4%;">#Kaizer_Voit</span>
-    <span class="bg-item bg-tag" style="bottom: 7%; left: 24%;">#Zertal</span>
-    <span class="bg-item bg-tag" style="bottom: 6%; right: 24%;">#Brooklynbloodpop</span>
-
-    <!-- Subtle @Kaizer_voit watermarks -->
-    <span class="bg-item watermark" style="top: 15%; left: 14%;">@Kaizer_voit</span>
-    <span class="bg-item watermark" style="top: 28%; right: 15%;">@Kaizer_voit</span>
-    <span class="bg-item watermark" style="top: 62%; left: 12%;">@Kaizer_voit</span>
-    <span class="bg-item watermark" style="top: 72%; right: 14%;">@Kaizer_voit</span>
+    <span class="bg-item bg-tag" style="top: 38%; right: 4%; animation-delay: 4s;">#Kaizer_Voit</span>
+    <span class="bg-item bg-tag" style="top: 66%; left: 5%; animation-delay: 5s;">#Kaizer_Voit</span>
   </div>
 
   <div class="main-content">
     <h1>Kaizer_voit</h1>
 
-    <div class="games-grid">
+    <div>
       <div class="game-box">
         <h2>Kaizer-Lab Breach</h2>
         <button class="play-btn" onclick="openGame('games/lab-breach.html', 'Kaizer-Lab Breach')">Play</button>
         <button class="dl-btn" onclick="downloadGame('games/lab-breach.html', 'lab-breach.html')">Download .html</button>
-        <button class="copy-btn" onclick="copyGameCode('games/lab-breach.html', this)">Copy Code</button>
       </div>
 
       <div class="game-box">
         <h2>Kaizer-Lab Breach (Mobile)</h2>
-        <button class="play-btn" onclick="openGame('lab-breach-mobile.html', 'Kaizer-Lab Breach (Mobile)')">Play</button>
-        <button class="dl-btn" onclick="downloadGame('lab-breach-mobile.html', 'lab-breach-mobile.html')">Download .html</button>
-        <button class="copy-btn" onclick="copyGameCode('lab-breach-mobile.html', this)">Copy Code</button>
+        <button class="play-btn" onclick="openGame('games/lab-breach mobile.html', 'Kaizer-Lab Breach (Mobile)')">Play</button>
+        <button class="dl-btn" onclick="downloadGame('games/lab-breach mobile.html', 'lab-breach mobile.html')">Download .html</button>
       </div>
 
       <div class="game-box">
         <h2>Kaizer-Neon Shooter</h2>
         <button class="play-btn" onclick="openGame('games/neon-shooter.html', 'Kaizer-Neon Shooter')">Play</button>
         <button class="dl-btn" onclick="downloadGame('games/neon-shooter.html', 'neon-shooter.html')">Download .html</button>
-        <button class="copy-btn" onclick="copyGameCode('games/neon-shooter.html', this)">Copy Code</button>
       </div>
 
       <div class="game-box">
         <h2>Kaizer-Neon Shooter (Mobile)</h2>
-        <button class="play-btn" onclick="openGame('neon-shooter-mobile.html', 'Kaizer-Neon Shooter (Mobile)')">Play</button>
-        <button class="dl-btn" onclick="downloadGame('neon-shooter-mobile.html', 'neon-shooter-mobile.html')">Download .html</button>
-        <button class="copy-btn" onclick="copyGameCode('neon-shooter-mobile.html', this)">Copy Code</button>
+        <button class="play-btn" onclick="openGame('games/neon-shooter mobile.html', 'Kaizer-Neon Shooter (Mobile)')">Play</button>
+        <button class="dl-btn" onclick="downloadGame('games/neon-shooter mobile.html', 'neon-shooter mobile.html')">Download .html</button>
+      </div>
+
+      <div class="game-box">
+        <h2>KazTaxi-City</h2>
+        <button class="play-btn" onclick="openGame('games/kaztaxi-city.html', 'KazTaxi-City')">Play</button>
+        <button class="dl-btn" onclick="downloadGame('games/kaztaxi-city.html', 'kaztaxi-city.html')">Download .html</button>
+      </div>
+
+      <div class="game-box">
+        <h2>KazTaxi-City (Mobile)</h2>
+        <button class="play-btn" onclick="openGame('games/kaztaxi-city mobile.html', 'KazTaxi-City (Mobile)')">Play</button>
+        <button class="dl-btn" onclick="downloadGame('games/kaztaxi-city mobile.html', 'kaztaxi-city mobile.html')">Download .html</button>
       </div>
     </div>
 
@@ -252,8 +230,6 @@
     </div>
 
     <iframe id="gameFrame" src="" allowfullscreen></iframe>
-
-    <div class="footer-watermark">@Kaizer_voit</div>
   </div>
 
   <script>
@@ -269,17 +245,10 @@
       }
     }
 
-    async function fetchGameCode(path) {
-      const response = await fetch(encodeURI(path));
-      if (!response.ok) {
-        throw new Error('Failed to load file');
-      }
-      return await response.text();
-    }
-
     async function downloadGame(path, filename) {
       try {
-        const content = await fetchGameCode(path);
+        const response = await fetch(encodeURI(path));
+        const content = await response.text();
         const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
         const url = URL.createObjectURL(blob);
 
@@ -292,33 +261,7 @@
 
         URL.revokeObjectURL(url);
       } catch (e) {
-        alert('Could not download file.');
-      }
-    }
-
-    async function copyGameCode(path, buttonEl) {
-      const originalText = buttonEl.textContent;
-      try {
-        const content = await fetchGameCode(path);
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(content);
-        } else {
-          const area = document.createElement('textarea');
-          area.value = content;
-          document.body.appendChild(area);
-          area.select();
-          document.execCommand('copy');
-          area.remove();
-        }
-        buttonEl.textContent = 'Copied!';
-        setTimeout(() => {
-          buttonEl.textContent = originalText;
-        }, 1500);
-      } catch (e) {
-        buttonEl.textContent = 'Error';
-        setTimeout(() => {
-          buttonEl.textContent = originalText;
-        }, 1500);
+        alert('Download works through http://localhost:8000 or GitHub Pages.');
       }
     }
   </script>
