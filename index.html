@@ -3,17 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kaizer_voit</title>
+  <title>Kaizer_voit // Game Hub</title>
   <style>
     :root {
-      --bg-base: #09090b;
-      --bg-elevated: #111116;
-      --bg-card: rgba(18, 18, 24, 0.9);
-      --bg-card-hover: rgba(27, 20, 26, 0.98);
-      --border-subtle: rgba(255, 255, 255, 0.1);
+      --bg-base: #07070a;
+      --bg-elevated: rgba(16, 16, 23, 0.88);
+      --bg-card: rgba(18, 18, 26, 0.9);
+      --bg-card-hover: rgba(28, 18, 26, 0.98);
+      --border-subtle: rgba(255, 255, 255, 0.11);
       --crimson: #e11d48;
       --crimson-bright: #ff2a55;
       --ember: #f59e0b;
+      --cyan: #22d3ee;
       --text-primary: #f4f4f5;
       --text-secondary: #a1a1aa;
     }
@@ -28,10 +29,11 @@
 
     body {
       margin: 0;
-      padding: 36px 18px 70px;
+      padding: 34px 18px 80px;
       background:
-        radial-gradient(circle at 50% -10%, rgba(225, 29, 72, 0.22), transparent 48%),
-        radial-gradient(circle at 85% 25%, rgba(245, 158, 11, 0.09), transparent 40%),
+        radial-gradient(circle at 50% -12%, rgba(255, 42, 85, 0.25), transparent 50%),
+        radial-gradient(circle at 88% 22%, rgba(245, 158, 11, 0.12), transparent 42%),
+        radial-gradient(circle at 12% 65%, rgba(225, 29, 72, 0.11), transparent 45%),
         var(--bg-base);
       color: var(--text-primary);
       font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
@@ -41,7 +43,35 @@
       min-height: 100vh;
     }
 
-    /* Animated grid & ambient particles */
+    /* Top Scroll Progress Bar */
+    .scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      z-index: 40;
+      background: linear-gradient(90deg, var(--crimson-bright), var(--ember), #fb7185);
+      box-shadow: 0 0 12px rgba(255, 42, 85, 0.7);
+      transition: width 0.08s linear;
+    }
+
+    /* Cursor Spotlight */
+    .cursor-glow {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 420px;
+      height: 420px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, rgba(255, 42, 85, 0.11) 0%, rgba(245, 158, 11, 0.04) 40%, transparent 72%);
+      transition: opacity 0.25s ease;
+    }
+
+    /* Animated grid, ambient particles & JoJo symbols */
     .bg-stage {
       position: fixed;
       inset: 0;
@@ -52,12 +82,43 @@
 
     .grid-overlay {
       position: absolute;
-      inset: -40px;
+      inset: -44px;
       background-image:
-        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        linear-gradient(to right, rgba(255, 255, 255, 0.032) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.032) 1px, transparent 1px);
       background-size: 44px 44px;
-      animation: gridShift 18s linear infinite;
+      mask-image: radial-gradient(circle at 50% 35%, black 25%, rgba(0, 0, 0, 0.25) 85%);
+      animation: gridShift 20s linear infinite;
+    }
+
+    .ambient-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(60px);
+      opacity: 0.24;
+      animation: orbDrift 12s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: 300px;
+      height: 300px;
+      background: var(--crimson-bright);
+      top: 8%;
+      left: -60px;
+    }
+
+    .orb-2 {
+      width: 260px;
+      height: 260px;
+      background: var(--ember);
+      bottom: 12%;
+      right: -50px;
+      animation-delay: -5s;
+    }
+
+    @keyframes orbDrift {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(26px, -22px) scale(1.12); }
     }
 
     @keyframes gridShift {
@@ -74,18 +135,35 @@
 
     .symbol {
       color: var(--crimson-bright);
-      opacity: 0.16;
+      opacity: 0.18;
       font-size: 32px;
-      text-shadow: 0 0 16px rgba(225, 29, 72, 0.45);
+      text-shadow: 0 0 18px rgba(225, 29, 72, 0.5);
       animation: floatSymbol 8s ease-in-out infinite;
     }
 
     .spark {
       color: var(--ember);
-      opacity: 0.35;
+      opacity: 0.4;
       font-size: 16px;
-      text-shadow: 0 0 10px rgba(245, 158, 11, 0.55);
+      text-shadow: 0 0 10px rgba(245, 158, 11, 0.6);
       animation: pulseSpark 4.5s ease-in-out infinite;
+    }
+
+    .dust-particle {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+      background: rgba(255, 214, 170, 0.55);
+      box-shadow: 0 0 8px rgba(255, 42, 85, 0.45);
+      animation: riseDust linear infinite;
+    }
+
+    @keyframes riseDust {
+      0% { transform: translateY(105vh) scale(0.6); opacity: 0; }
+      15% { opacity: 0.65; }
+      85% { opacity: 0.45; }
+      100% { transform: translateY(-10vh) scale(1.1); opacity: 0; }
     }
 
     @keyframes floatSymbol {
@@ -95,20 +173,51 @@
 
     @keyframes pulseSpark {
       0%, 100% { transform: translateY(0px) scale(0.85) rotate(0deg); opacity: 0.2; }
-      50% { transform: translateY(-16px) scale(1.25) rotate(45deg); opacity: 0.7; }
+      50% { transform: translateY(-16px) scale(1.25) rotate(45deg); opacity: 0.75; }
     }
 
     .main-content {
       position: relative;
       z-index: 1;
-      max-width: 1100px;
+      max-width: 1120px;
       margin: 0 auto;
     }
 
     /* Header */
     .hero {
-      margin-bottom: 26px;
+      margin-bottom: 24px;
       animation: fadeDown 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .creator-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 13px;
+      margin-bottom: 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #fde68a;
+      background: rgba(255, 42, 85, 0.14);
+      border: 1px solid rgba(255, 42, 85, 0.4);
+      box-shadow: 0 0 18px rgba(225, 29, 72, 0.2);
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ff2a55;
+      box-shadow: 0 0 8px #ff2a55;
+      animation: blinkDot 1.6s ease-in-out infinite;
+    }
+
+    @keyframes blinkDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.75); }
     }
 
     @keyframes fadeDown {
@@ -117,24 +226,25 @@
     }
 
     h1 {
-      font-size: clamp(36px, 6vw, 54px);
+      font-size: clamp(38px, 6.2vw, 56px);
       margin: 0 0 8px 0;
       letter-spacing: 1.5px;
-      background: linear-gradient(90deg, #ffffff 0%, #ff4d6d 55%, #f59e0b 100%);
+      background: linear-gradient(90deg, #ffffff 0%, #ff4d6d 52%, #f59e0b 100%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      filter: drop-shadow(0 0 18px rgba(225, 29, 72, 0.35));
+      filter: drop-shadow(0 0 20px rgba(225, 29, 72, 0.38));
     }
 
     .subtitle {
       margin: 0 auto;
-      max-width: 560px;
+      max-width: 600px;
       color: var(--text-secondary);
       font-size: 14px;
+      line-height: 1.5;
     }
 
-    /* Toolbar: Filter + Search */
+    /* Toolbar: Filter + Search + Random */
     .toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -143,15 +253,18 @@
       gap: 12px;
       padding: 12px 14px;
       margin-bottom: 24px;
-      border-radius: 14px;
+      border-radius: 15px;
       background: var(--bg-elevated);
+      backdrop-filter: blur(12px);
       border: 1px solid var(--border-subtle);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
       animation: fadeDown 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     .filter-group {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: 8px;
     }
 
@@ -171,14 +284,33 @@
 
     .filter-btn:hover {
       color: var(--text-primary);
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.09);
     }
 
     .filter-btn.active {
       color: #ffffff;
-      background: rgba(225, 29, 72, 0.22);
+      background: rgba(225, 29, 72, 0.24);
       border-color: var(--crimson-bright);
-      box-shadow: 0 0 14px rgba(225, 29, 72, 0.25);
+      box-shadow: 0 0 15px rgba(225, 29, 72, 0.28);
+    }
+
+    .random-btn {
+      background: rgba(245, 158, 11, 0.14);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .random-btn:hover {
+      background: rgba(245, 158, 11, 0.24);
+      transform: translateY(-1px);
     }
 
     .search-wrap {
@@ -186,7 +318,7 @@
       align-items: center;
       gap: 10px;
       flex: 1 1 220px;
-      max-width: 320px;
+      max-width: 340px;
     }
 
     .search-input {
@@ -194,7 +326,7 @@
       padding: 9px 13px;
       border-radius: 9px;
       border: 1px solid var(--border-subtle);
-      background: #09090b;
+      background: rgba(9, 9, 11, 0.85);
       color: var(--text-primary);
       font-size: 13px;
       outline: none;
@@ -203,7 +335,7 @@
 
     .search-input:focus {
       border-color: var(--crimson-bright);
-      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.18);
+      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.2);
     }
 
     .count-pill {
@@ -216,29 +348,35 @@
     /* Games Grid */
     .games-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(285px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(295px, 1fr));
       gap: 18px;
-      margin-bottom: 32px;
+      margin-bottom: 34px;
     }
 
     .game-box {
       position: relative;
       padding: 20px;
       background: var(--bg-card);
+      backdrop-filter: blur(10px);
       border: 1px solid var(--border-subtle);
       border-radius: 16px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 18px;
+      gap: 16px;
       overflow: hidden;
       animation: cardIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-      animation-delay: calc(var(--i, 0) * 70ms);
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      animation-delay: calc(var(--i, 0) * 65ms);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
                   border-color 0.22s ease,
                   background 0.22s ease,
                   box-shadow 0.22s ease;
+    }
+
+    .game-box.new-highlight {
+      border-color: rgba(245, 158, 11, 0.55);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), 0 0 20px rgba(245, 158, 11, 0.14);
     }
 
     .game-box::before {
@@ -259,8 +397,8 @@
     .game-box:hover {
       transform: translateY(-6px);
       background: var(--bg-card-hover);
-      border-color: rgba(255, 42, 85, 0.65);
-      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.75), 0 0 22px rgba(225, 29, 72, 0.2);
+      border-color: rgba(255, 42, 85, 0.72);
+      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.78), 0 0 24px rgba(225, 29, 72, 0.24);
     }
 
     .game-box.hidden {
@@ -274,7 +412,7 @@
 
     .card-header {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 10px;
     }
@@ -285,13 +423,36 @@
       font-weight: 700;
       color: var(--text-primary);
       text-align: left;
+      line-height: 1.25;
+    }
+
+    .game-desc {
+      margin: 6px 0 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      text-align: left;
+      line-height: 1.4;
     }
 
     .mobile-small {
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 11px;
+      font-weight: 700;
       color: #ff6b8b;
       margin-left: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .new-pill {
+      font-size: 10px;
+      font-weight: 800;
+      color: #09090b;
+      background: linear-gradient(90deg, #fbbf24, #fb923c);
+      padding: 2px 6px;
+      border-radius: 5px;
+      margin-left: 7px;
+      vertical-align: middle;
+      letter-spacing: 0.5px;
     }
 
     .genre-tag {
@@ -331,11 +492,11 @@
     .play-btn {
       background: linear-gradient(135deg, #ff2a55, #be123c);
       color: #ffffff;
-      box-shadow: 0 4px 16px rgba(225, 29, 72, 0.35);
+      box-shadow: 0 4px 16px rgba(225, 29, 72, 0.38);
     }
 
     .play-btn:hover {
-      filter: brightness(1.14);
+      filter: brightness(1.15);
     }
 
     .dl-btn {
@@ -346,33 +507,34 @@
 
     .dl-btn:hover {
       background: #24242f;
-      border-color: rgba(245, 158, 11, 0.55);
+      border-color: rgba(245, 158, 11, 0.6);
     }
 
     .copy-btn {
-      background: rgba(225, 29, 72, 0.12);
+      background: rgba(225, 29, 72, 0.13);
       color: #fda4af;
       border: 1px solid rgba(255, 42, 85, 0.38);
     }
 
     .copy-btn:hover {
-      background: rgba(225, 29, 72, 0.24);
+      background: rgba(225, 29, 72, 0.25);
       color: #ffffff;
     }
 
     /* Player Panel */
     .player-panel {
       background: var(--bg-elevated);
+      backdrop-filter: blur(12px);
       border: 1px solid var(--border-subtle);
       border-radius: 18px;
       padding: 16px;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.68);
       transition: border-color 0.25s ease, box-shadow 0.25s ease;
     }
 
     .player-panel.active-frame {
-      border-color: rgba(255, 42, 85, 0.55);
-      box-shadow: 0 16px 44px rgba(0, 0, 0, 0.75), 0 0 24px rgba(225, 29, 72, 0.16);
+      border-color: rgba(255, 42, 85, 0.65);
+      box-shadow: 0 16px 46px rgba(0, 0, 0, 0.78), 0 0 26px rgba(225, 29, 72, 0.2);
     }
 
     .status-line {
@@ -384,13 +546,16 @@
       margin-bottom: 14px;
       padding: 10px 14px;
       border-radius: 12px;
-      background: #09090b;
-      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(9, 9, 11, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       font-size: 14px;
     }
 
     .status-text {
       color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .status-text strong {
@@ -405,8 +570,8 @@
 
     iframe {
       width: 100%;
-      height: 70vh;
-      min-height: 430px;
+      height: 72vh;
+      min-height: 450px;
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 12px;
       background-color: #050507;
@@ -418,7 +583,7 @@
       padding: 28px;
       border-radius: 14px;
       background: var(--bg-elevated);
-      border: 1px dashed rgba(255, 255, 255, 0.16);
+      border: 1px dashed rgba(255, 255, 255, 0.18);
       color: var(--text-secondary);
       margin-bottom: 28px;
     }
@@ -427,20 +592,34 @@
       display: block;
     }
 
+    .site-footer {
+      margin-top: 34px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+      font-size: 12px;
+      letter-spacing: 0.4px;
+    }
+
+    .site-footer span {
+      color: #fda4af;
+      font-weight: 700;
+    }
+
     /* Toast */
     .toast {
       position: fixed;
       bottom: 22px;
       right: 22px;
-      z-index: 30;
+      z-index: 45;
       padding: 11px 16px;
       border-radius: 11px;
-      background: #14141a;
+      background: #14141c;
       border: 1px solid var(--crimson-bright);
       color: #ffffff;
       font-size: 13px;
       font-weight: 700;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.68);
       opacity: 0;
       transform: translateY(12px);
       pointer-events: none;
@@ -454,11 +633,17 @@
   </style>
 </head>
 <body>
+  <div class="scroll-progress" id="scrollProgress"></div>
+  <div class="cursor-glow" id="cursorGlow"></div>
+
   <div class="bg-stage" aria-hidden="true">
     <div class="grid-overlay"></div>
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+
     <span class="bg-item symbol" style="top: 9%; left: 6%; animation-delay: 0s;">ゴゴゴゴ</span>
     <span class="bg-item symbol" style="top: 26%; right: 7%; animation-delay: 1.8s;">ゴゴゴ</span>
-    <span class="bg-item symbol" style="bottom: 16%; left: 8%; animation-delay: 3.4s;">ゴゴゴゴ</span>
+    <span class="bg-item symbol" style="bottom: 18%; left: 8%; animation-delay: 3.4s;">ゴゴゴゴ</span>
     <span class="bg-item symbol" style="bottom: 12%; right: 10%; animation-delay: 5s;">ゴゴゴ</span>
 
     <span class="bg-item spark" style="top: 15%; left: 24%; animation-delay: 0.5s;">✦</span>
@@ -466,12 +651,17 @@
     <span class="bg-item spark" style="top: 50%; left: 5%; animation-delay: 2.3s;">✦</span>
     <span class="bg-item spark" style="top: 58%; right: 5%; animation-delay: 3.1s;">◆</span>
     <span class="bg-item spark" style="bottom: 25%; left: 20%; animation-delay: 3.9s;">✦</span>
+    <span class="bg-item spark" style="top: 38%; right: 16%; animation-delay: 2.7s;">✦</span>
   </div>
 
   <div class="main-content">
     <header class="hero">
+      <div class="creator-badge">
+        <span class="live-dot"></span>
+        <span>Kaizer_voit Arcade &amp; Builds</span>
+      </div>
       <h1>Kaizer_voit</h1>
-      <p class="subtitle">Launch games in the viewer, download standalone .html builds, or copy code directly</p>
+      <p class="subtitle">Launch games in the viewer, open full tab for 3D builds, download standalone .html files, or copy source code directly.</p>
     </header>
 
     <div class="toolbar">
@@ -479,6 +669,7 @@
         <button class="filter-btn active" data-filter="all" onclick="setFilter('all', this)">All</button>
         <button class="filter-btn" data-filter="action" onclick="setFilter('action', this)">Action</button>
         <button class="filter-btn" data-filter="driving" onclick="setFilter('driving', this)">Driving</button>
+        <button class="random-btn" onclick="openRandomGame()">🎲 Random</button>
       </div>
 
       <div class="search-wrap">
@@ -489,15 +680,33 @@
           placeholder="Search game name..."
           oninput="applyFilters()"
         />
-        <span class="count-pill" id="gameCount">6 games</span>
+        <span class="count-pill" id="gameCount">7 games</span>
       </div>
     </div>
 
     <div class="games-grid" id="gamesGrid">
-      <div class="game-box" data-category="action" data-name="kaizer-lab breach" style="--i: 0;">
-        <div class="card-header">
-          <h2>Kaizer-Lab Breach</h2>
-          <span class="genre-tag">Action</span>
+      <div class="game-box new-highlight" data-category="driving" data-name="giresun sahil 3d giresun-driveway" style="--i: 0;">
+        <div>
+          <div class="card-header">
+            <h2>Giresun Sahil 3D<span class="new-pill">NEW</span></h2>
+            <span class="genre-tag">Driving</span>
+          </div>
+          <p class="game-desc">Golden-hour Black Sea coastal highway racer with drift, nitro, cars &amp; EN/TR support.</p>
+        </div>
+        <div class="btn-row">
+          <button class="action-btn play-btn" onclick="openGame('Giresun-DriveWay.html', 'Giresun Sahil 3D')">Play</button>
+          <button class="action-btn dl-btn" onclick="downloadGame('Giresun-DriveWay.html', 'Giresun-DriveWay.html')">Download .html</button>
+          <button class="action-btn copy-btn" onclick="copyGameCode('Giresun-DriveWay.html', this)">Copy Code</button>
+        </div>
+      </div>
+
+      <div class="game-box" data-category="action" data-name="kaizer-lab breach" style="--i: 1;">
+        <div>
+          <div class="card-header">
+            <h2>Kaizer-Lab Breach</h2>
+            <span class="genre-tag">Action</span>
+          </div>
+          <p class="game-desc">Fast-paced lab containment action build for desktop play.</p>
         </div>
         <div class="btn-row">
           <button class="action-btn play-btn" onclick="openGame('lab-breach.html', 'Kaizer-Lab Breach')">Play</button>
@@ -506,10 +715,13 @@
         </div>
       </div>
 
-      <div class="game-box" data-category="action" data-name="kaizer-lab breach mobile" style="--i: 1;">
-        <div class="card-header">
-          <h2>Kaizer-Lab Breach<span class="mobile-small">Mobile</span></h2>
-          <span class="genre-tag">Action</span>
+      <div class="game-box" data-category="action" data-name="kaizer-lab breach mobile" style="--i: 2;">
+        <div>
+          <div class="card-header">
+            <h2>Kaizer-Lab Breach<span class="mobile-small">Mobile</span></h2>
+            <span class="genre-tag">Action</span>
+          </div>
+          <p class="game-desc">Touch-friendly edition tuned for phones and sensor displays.</p>
         </div>
         <div class="btn-row">
           <button class="action-btn play-btn" onclick="openGame('lab-breach-mobile.html', 'Kaizer-Lab Breach Mobile')">Play</button>
@@ -518,10 +730,13 @@
         </div>
       </div>
 
-      <div class="game-box" data-category="action" data-name="kaizer-neon shooter" style="--i: 2;">
-        <div class="card-header">
-          <h2>Kaizer-Neon Shooter</h2>
-          <span class="genre-tag">Action</span>
+      <div class="game-box" data-category="action" data-name="kaizer-neon shooter" style="--i: 3;">
+        <div>
+          <div class="card-header">
+            <h2>Kaizer-Neon Shooter</h2>
+            <span class="genre-tag">Action</span>
+          </div>
+          <p class="game-desc">High-contrast neon arena shooter with rapid arcade combat.</p>
         </div>
         <div class="btn-row">
           <button class="action-btn play-btn" onclick="openGame('neon-shooter.html', 'Kaizer-Neon Shooter')">Play</button>
@@ -530,10 +745,13 @@
         </div>
       </div>
 
-      <div class="game-box" data-category="action" data-name="kaizer-neon shooter mobile" style="--i: 3;">
-        <div class="card-header">
-          <h2>Kaizer-Neon Shooter<span class="mobile-small">Mobile</span></h2>
-          <span class="genre-tag">Action</span>
+      <div class="game-box" data-category="action" data-name="kaizer-neon shooter mobile" style="--i: 4;">
+        <div>
+          <div class="card-header">
+            <h2>Kaizer-Neon Shooter<span class="mobile-small">Mobile</span></h2>
+            <span class="genre-tag">Action</span>
+          </div>
+          <p class="game-desc">Portable neon shooter build with responsive touch controls.</p>
         </div>
         <div class="btn-row">
           <button class="action-btn play-btn" onclick="openGame('neon-shooter-mobile.html', 'Kaizer-Neon Shooter Mobile')">Play</button>
@@ -542,10 +760,13 @@
         </div>
       </div>
 
-      <div class="game-box" data-category="driving" data-name="kaztaxi-city" style="--i: 4;">
-        <div class="card-header">
-          <h2>kaztaxi-city</h2>
-          <span class="genre-tag">Driving</span>
+      <div class="game-box" data-category="driving" data-name="kaztaxi-city" style="--i: 5;">
+        <div>
+          <div class="card-header">
+            <h2>kaztaxi-city</h2>
+            <span class="genre-tag">Driving</span>
+          </div>
+          <p class="game-desc">3D city driving &amp; taxi action with custom vehicles and radio.</p>
         </div>
         <div class="btn-row">
           <button class="action-btn play-btn" onclick="openGame('kaztaxi-city.html', 'kaztaxi-city')">Play</button>
@@ -554,10 +775,13 @@
         </div>
       </div>
 
-      <div class="game-box" data-category="action" data-name="aether citadel" style="--i: 5;">
-        <div class="card-header">
-          <h2>Aether Citadel</h2>
-          <span class="genre-tag">Action</span>
+      <div class="game-box" data-category="action" data-name="aether citadel" style="--i: 6;">
+        <div>
+          <div class="card-header">
+            <h2>Aether Citadel</h2>
+            <span class="genre-tag">Action</span>
+          </div>
+          <p class="game-desc">Stylized action adventure set inside the Aether Citadel.</p>
         </div>
         <div class="btn-row">
           <button class="action-btn play-btn" onclick="openGame('aether-citadel.html', 'Aether Citadel')">Play</button>
@@ -571,21 +795,62 @@
 
     <section class="player-panel" id="playerPanel">
       <div class="status-line">
-        <span class="status-text">Active: <strong id="nowPlaying">None</strong></span>
+        <span class="status-text">
+          <span class="live-dot" style="width:8px;height:8px;"></span>
+          Active: <strong id="nowPlaying">None</strong>
+        </span>
         <div class="status-actions">
+          <button class="action-btn dl-btn" onclick="openInNewTab()">New Tab</button>
           <button class="action-btn copy-btn" onclick="clearGame()">Close (Esc)</button>
           <button class="action-btn dl-btn" onclick="goFullscreen()">Fullscreen (F)</button>
         </div>
       </div>
       <iframe id="gameFrame" src="" allowfullscreen></iframe>
     </section>
+
+    <footer class="site-footer">
+      Built by <span>Kaizer_voit</span> • Shortcuts: <span>F</span> Fullscreen • <span>Esc</span> Close Viewer
+    </footer>
   </div>
 
   <div class="toast" id="toast"></div>
 
   <script>
     let activeCategory = 'all';
+    let currentGamePath = '';
     let toastTimer;
+
+    // Spawn subtle rising ambient particles
+    (function createDustParticles() {
+      const count = 16;
+      for (let i = 0; i < count; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'dust-particle';
+        const size = 2 + (i % 3);
+        dot.style.width = size + 'px';
+        dot.style.height = size + 'px';
+        dot.style.left = ((i * 6.3) % 98) + '%';
+        dot.style.animationDuration = (9 + (i % 7) * 2.1) + 's';
+        dot.style.animationDelay = (-1 * (i * 1.3)) + 's';
+        document.body.appendChild(dot);
+      }
+    })();
+
+    // Cursor spotlight & scroll progress
+    const cursorGlow = document.getElementById('cursorGlow');
+    const scrollProgress = document.getElementById('scrollProgress');
+
+    window.addEventListener('pointermove', (e) => {
+      if (!cursorGlow) return;
+      cursorGlow.style.left = e.clientX + 'px';
+      cursorGlow.style.top = e.clientY + 'px';
+    });
+
+    window.addEventListener('scroll', () => {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? Math.min(100, Math.max(0, (window.scrollY / docHeight) * 100)) : 0;
+      scrollProgress.style.width = pct + '%';
+    }, { passive: true });
 
     function showToast(message) {
       const toast = document.getElementById('toast');
@@ -644,6 +909,7 @@
     }
 
     async function openGame(path, name) {
+      currentGamePath = path;
       document.getElementById('nowPlaying').textContent = name;
       document.getElementById('playerPanel').classList.add('active-frame');
       const frame = document.getElementById('gameFrame');
@@ -656,7 +922,32 @@
       showToast('Loaded ' + name);
     }
 
+    function openRandomGame() {
+      const visibleCards = Array.from(document.querySelectorAll('.game-box:not(.hidden)'));
+      if (!visibleCards.length) {
+        showToast('No visible games to pick');
+        return;
+      }
+      const chosen = visibleCards[Math.floor(Math.random() * visibleCards.length)];
+      const playBtn = chosen.querySelector('.play-btn');
+      if (playBtn) playBtn.click();
+    }
+
+    async function openInNewTab() {
+      if (!currentGamePath) {
+        showToast('Select a game first');
+        return;
+      }
+      try {
+        const found = await resolveGameUrl(currentGamePath);
+        window.open(found.url, '_blank', 'noopener');
+      } catch (_) {
+        window.open(encodeURI(currentGamePath), '_blank', 'noopener');
+      }
+    }
+
     function clearGame() {
+      currentGamePath = '';
       document.getElementById('gameFrame').src = '';
       document.getElementById('nowPlaying').textContent = 'None';
       document.getElementById('playerPanel').classList.remove('active-frame');
