@@ -727,15 +727,45 @@
           placeholder="Search game name..."
           oninput="applyFilters()"
         />
-        <span class="count-pill" id="gameCount">8 games</span>
+        <span class="count-pill" id="gameCount">10 games</span>
       </div>
     </div>
 
     <div class="games-grid" id="gamesGrid">
-      <div class="game-box new-highlight" data-category="action" data-name="shadow kombat ii combat 3 arcade fighting" style="--i: 0;">
+      <div class="game-box new-highlight" data-category="action" data-name="2-player arcade football soccer 2p bot" style="--i: 0;">
         <div>
           <div class="card-header">
-            <h2>Shadow Kombat II<span class="new-pill">NEW</span></h2>
+            <h2>2-Player Arcade Football<span class="new-pill">NEW</span></h2>
+            <span class="genre-tag">Action</span>
+          </div>
+          <p class="game-desc">Same-device 2P &amp; 1P vs Bot arcade pitch with power shots, +2 long-range goals &amp; EN/TR.</p>
+        </div>
+        <div class="btn-row">
+          <button class="action-btn play-btn" onclick="openGame('games/2-player-footballl.html', '2-Player Arcade Football')">Play</button>
+          <button class="action-btn dl-btn" onclick="downloadGame('games/2-player-footballl.html', '2-player-footballl.html')">Download .html</button>
+          <button class="action-btn copy-btn" onclick="copyGameCode('games/2-player-footballl.html', this)">Copy Code</button>
+        </div>
+      </div>
+
+      <div class="game-box new-highlight" data-category="action" data-name="3d penalty shootout soccer penalties curve keeper" style="--i: 1;">
+        <div>
+          <div class="card-header">
+            <h2>3D Penalty Shootout<span class="new-pill">NEW</span></h2>
+            <span class="genre-tag">Action</span>
+          </div>
+          <p class="game-desc">3D turn-based penalty duel with swipe curve kicks, diving keeper, 5 rounds &amp; sudden death.</p>
+        </div>
+        <div class="btn-row">
+          <button class="action-btn play-btn" onclick="openGame('games/penalty-shootout.html', '3D Penalty Shootout')">Play</button>
+          <button class="action-btn dl-btn" onclick="downloadGame('games/penalty-shootout.html', 'penalty-shootout.html')">Download .html</button>
+          <button class="action-btn copy-btn" onclick="copyGameCode('games/penalty-shootout.html', this)">Copy Code</button>
+        </div>
+      </div>
+
+      <div class="game-box" data-category="action" data-name="shadow kombat ii combat 3 arcade fighting" style="--i: 2;">
+        <div>
+          <div class="card-header">
+            <h2>Shadow Kombat II</h2>
             <span class="genre-tag">Action</span>
           </div>
           <p class="game-desc">2D arcade fighter with 4 warriors, secret kombos, touch pads &amp; EN/TR support.</p>
@@ -747,7 +777,7 @@
         </div>
       </div>
 
-      <div class="game-box" data-category="driving" data-name="giresun sahil 3d giresun-driveway" style="--i: 1;">
+      <div class="game-box" data-category="driving" data-name="giresun sahil 3d giresun-driveway" style="--i: 3;">
         <div>
           <div class="card-header">
             <h2>Giresun Sahil 3D</h2>
@@ -762,7 +792,7 @@
         </div>
       </div>
 
-      <div class="game-box" data-category="action" data-name="kaizer-lab breach" style="--i: 2;">
+      <div class="game-box" data-category="action" data-name="kaizer-lab breach" style="--i: 4;">
         <div>
           <div class="card-header">
             <h2>Kaizer-Lab Breach</h2>
@@ -777,7 +807,7 @@
         </div>
       </div>
 
-      <div class="game-box" data-category="action" data-name="kaizer-lab breach mobile" style="--i: 3;">
+      <div class="game-box" data-category="action" data-name="kaizer-lab breach mobile" style="--i: 5;">
         <div>
           <div class="card-header">
             <h2>Kaizer-Lab Breach<span class="mobile-small">Mobile</span></h2>
@@ -792,7 +822,7 @@
         </div>
       </div>
 
-      <div class="game-box" data-category="action" data-name="kaizer-neon shooter" style="--i: 4;">
+      <div class="game-box" data-category="action" data-name="kaizer-neon shooter" style="--i: 6;">
         <div>
           <div class="card-header">
             <h2>Kaizer-Neon Shooter</h2>
@@ -807,7 +837,7 @@
         </div>
       </div>
 
-      <div class="game-box" data-category="action" data-name="kaizer-neon shooter mobile" style="--i: 5;">
+      <div class="game-box" data-category="action" data-name="kaizer-neon shooter mobile" style="--i: 7;">
         <div>
           <div class="card-header">
             <h2>Kaizer-Neon Shooter<span class="mobile-small">Mobile</span></h2>
@@ -822,7 +852,7 @@
         </div>
       </div>
 
-      <div class="game-box" data-category="driving" data-name="kaztaxi-city" style="--i: 6;">
+      <div class="game-box" data-category="driving" data-name="kaztaxi-city" style="--i: 8;">
         <div>
           <div class="card-header">
             <h2>kaztaxi-city</h2>
@@ -837,7 +867,7 @@
         </div>
       </div>
 
-      <div class="game-box" data-category="action" data-name="aether citadel" style="--i: 7;">
+      <div class="game-box" data-category="action" data-name="aether citadel" style="--i: 9;">
         <div>
           <div class="card-header">
             <h2>Aether Citadel</h2>
